@@ -1,0 +1,264 @@
+"""
+Image upload and management endpoints
+"""
+
+from fastapi import APIRouter, UploadFile, File, HTTPException, Depends, status
+from fastapi.responses import FileResponse, StreamingResponse
+from typing import Optional, Dict, Any
+from PIL import Image
+import io
+import hashlib
+from datetime import datetime
+from pathlib import Path
+import uuid
+
+from app.core.config import settings
+from app.core.logging import logger
+from app.services.image_processor import ImageProcessor
+from app.models.schemas import ImageUploadResponse, ImageInfo
+
+router = APIRouter(prefix="/images")
+image_processor = ImageProcessor()
+
+@router.post("/upload", response_model=ImageUploadResponse)
+async def upload_image(
+    file: UploadFile = File(...),
+    user_id: Optional[str] = None
+) -> ImageUploadResponse:
+    """
+    Upload an image for portrait generation
+
+    - Validates file format and size
+    - Performs face detection
+    - Returns image metadata
+    """
+
+    # Validate file extension
+    file_extension = file.filename.split(".")[-1].lower() if file.filename else ""
+    if file_extension not in settings.ALLOWED_EXTENSIONS:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Unsupported file format. Allowed formats: {', '.join(settings.ALLOWED_EXTENSIONS)}"
+        )
+
+    # Read file content
+    contents = await file.read()
+
+    # Validate file size
+    if len(contents) > settings.MAX_UPLOAD_SIZE:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"File too large. Maximum size: {settings.MAX_UPLOAD_SIZE / 1024 / 1024}MB"
+        )
+
+    try:
+        # Open and validate image
+        image = Image.open(io.BytesIO(contents))
+
+        # Check image dimensions
+        width, height = image.size
+        if width < settings.MIN_IMAGE_SIZE[0] or height < settings.MIN_IMAGE_SIZE[1]:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Image too small. Minimum size: {settings.MIN_IMAGE_SIZE[0]}x{settings.MIN_IMAGE_SIZE[1]}"
+            )
+
+        if width > settings.MAX_IMAGE_SIZE[0] or height > settings.MAX_IMAGE_SIZE[1]:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Image too large. Maximum size: {settings.MAX_IMAGE_SIZE[0]}x{settings.MAX_IMAGE_SIZE[1]}"
+            )
+
+        # Generate image hash and ID
+        image_hash = hashlib.sha256(contents).hexdigest()
+        image_id = str(uuid.uuid4())
+
+        # Detect faces
+        face_detection_result = await image_processor.detect_faces(image)
+
+        if not face_detection_result["faces_detected"]:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="No face detected in the image. Please upload a clear portrait photo."
+            )
+
+        if face_detection_result["face_count"] > 1:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Multiple faces detected ({face_detection_result['face_count']}). Please upload a single person portrait."
+            )
+
+        # Save original image
+        save_path = settings.UPLOAD_PATH / f"{image_id}.{file_extension}"
+        image.save(save_path, quality=95)
+
+        # Create preprocessed version
+        preprocessed_image = await image_processor.preprocess(image)
+        preprocessed_path = settings.UPLOAD_PATH / f"{image_id}_preprocessed.png"
+        preprocessed_image.save(preprocessed_path)
+
+        logger.success(f"Image uploaded successfully: {image_id}")
+
+        return ImageUploadResponse(
+            success=True,
+            message="Image uploaded successfully",
+            image_id=image_id,
+            image_info=ImageInfo(
+                id=image_id,
+                hash=image_hash,
+                filename=file.filename or "uploaded_image",
+                size=len(contents),
+                dimensions=(width, height),
+                format=image.format or file_extension.upper(),
+                uploaded_at=datetime.now(),
+                user_id=user_id,
+                face_detected=True,
+                face_count=face_detection_result["face_count"],
+                face_confidence=face_detection_result["confidence"]
+            )
+        )
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error processing image upload: {e}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Failed to process image: {str(e)}"
+        )
+
+@router.get("/{image_id}")
+async def get_image(
+    image_id: str,
+    version: Optional[str] = "original"
+) -> FileResponse:
+    """
+    Retrieve an uploaded image
+
+    - version: "original" or "preprocessed"
+    """
+
+    # Find the image file
+    if version == "preprocessed":
+        image_path = settings.UPLOAD_PATH / f"{image_id}_preprocessed.png"
+    else:
+        # Try different extensions
+        image_path = None
+        for ext in settings.ALLOWED_EXTENSIONS:
+            potential_path = settings.UPLOAD_PATH / f"{image_id}.{ext}"
+            if potential_path.exists():
+                image_path = potential_path
+                break
+
+    if not image_path or not image_path.exists():
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Image not found"
+        )
+
+    return FileResponse(
+        path=image_path,
+        media_type="image/jpeg" if image_path.suffix in [".jpg", ".jpeg"] else f"image/{image_path.suffix[1:]}"
+    )
+
+@router.get("/{image_id}/info")
+async def get_image_info(image_id: str) -> Dict[str, Any]:
+    """Get image metadata"""
+
+    # Find the image file
+    image_path = None
+    for ext in settings.ALLOWED_EXTENSIONS:
+        potential_path = settings.UPLOAD_PATH / f"{image_id}.{ext}"
+        if potential_path.exists():
+            image_path = potential_path
+            break
+
+    if not image_path:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Image not found"
+        )
+
+    # Load image and get info
+    image = Image.open(image_path)
+    file_stats = image_path.stat()
+
+    return {
+        "id": image_id,
+        "filename": image_path.name,
+        "size": file_stats.st_size,
+        "dimensions": image.size,
+        "format": image.format,
+        "mode": image.mode,
+        "uploaded_at": datetime.fromtimestamp(file_stats.st_ctime).isoformat(),
+        "modified_at": datetime.fromtimestamp(file_stats.st_mtime).isoformat()
+    }
+
+@router.delete("/{image_id}")
+async def delete_image(image_id: str) -> Dict[str, Any]:
+    """Delete an uploaded image"""
+
+    deleted_files = []
+
+    # Delete original and preprocessed versions
+    for ext in settings.ALLOWED_EXTENSIONS:
+        original_path = settings.UPLOAD_PATH / f"{image_id}.{ext}"
+        if original_path.exists():
+            original_path.unlink()
+            deleted_files.append(str(original_path.name))
+
+    preprocessed_path = settings.UPLOAD_PATH / f"{image_id}_preprocessed.png"
+    if preprocessed_path.exists():
+        preprocessed_path.unlink()
+        deleted_files.append(str(preprocessed_path.name))
+
+    if not deleted_files:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Image not found"
+        )
+
+    logger.info(f"Deleted image files: {deleted_files}")
+
+    return {
+        "success": True,
+        "message": "Image deleted successfully",
+        "deleted_files": deleted_files
+    }
+
+@router.post("/{image_id}/validate")
+async def validate_image(image_id: str) -> Dict[str, Any]:
+    """
+    Validate an image for portrait generation
+
+    Checks:
+    - Face detection
+    - Image quality
+    - Lighting conditions
+    """
+
+    # Find the image
+    image_path = None
+    for ext in settings.ALLOWED_EXTENSIONS:
+        potential_path = settings.UPLOAD_PATH / f"{image_id}.{ext}"
+        if potential_path.exists():
+            image_path = potential_path
+            break
+
+    if not image_path:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Image not found"
+        )
+
+    image = Image.open(image_path)
+
+    # Perform validation
+    validation_result = await image_processor.validate_for_generation(image)
+
+    return {
+        "valid": validation_result["is_valid"],
+        "checks": validation_result["checks"],
+        "recommendations": validation_result["recommendations"],
+        "confidence": validation_result["confidence"]
+    }
