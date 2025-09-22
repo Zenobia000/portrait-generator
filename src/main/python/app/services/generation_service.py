@@ -6,8 +6,14 @@ import os
 import asyncio
 from typing import Dict, Any, Optional
 from PIL import Image
-import google.generativeai as genai
 from datetime import datetime
+
+# Try to import Gemini API
+try:
+    import google.generativeai as genai
+    HAS_GEMINI = True
+except ImportError:
+    HAS_GEMINI = False
 
 from app.core.config import settings
 from app.core.logging import logger
@@ -17,8 +23,8 @@ class GenerationService:
     """Service for AI portrait generation"""
 
     def __init__(self):
-        # Initialize Gemini API (if key is available)
-        if settings.GEMINI_API_KEY:
+        # Initialize Gemini API (if key is available and library is installed)
+        if HAS_GEMINI and settings.GEMINI_API_KEY:
             genai.configure(api_key=settings.GEMINI_API_KEY)
             self.model = genai.GenerativeModel(
                 model_name=settings.GEMINI_MODEL,
@@ -32,7 +38,10 @@ class GenerationService:
             logger.info("Gemini API initialized successfully")
         else:
             self.model = None
-            logger.warning("Gemini API key not configured - running in mock mode")
+            if not HAS_GEMINI:
+                logger.warning("Gemini API library not installed - running in mock mode")
+            else:
+                logger.warning("Gemini API key not configured - running in mock mode")
 
         # Load style prompts
         self.style_prompts = self._load_style_prompts()

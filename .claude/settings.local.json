@@ -15,7 +15,10 @@
       "Bash(git branch:*)",
       "Bash(git push:*)",
       "Read(//d/python_workspace/python-sideproject/**)",
-      "Bash(git rm:*)"
+      "Bash(git rm:*)",
+      "Bash(python:*)",
+      "Bash(npm install)",
+      "Bash(npm run dev:*)"
     ],
     "deny": [],
     "ask": []

@@ -22,7 +22,7 @@ logger = setup_logging()
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Application lifecycle management"""
-    logger.info(f"🚀 Starting Portrait Generator API at {datetime.now()}")
+    logger.info(f"Starting Portrait Generator API at {datetime.now()}")
     logger.info(f"Environment: {settings.ENVIRONMENT}")
     logger.info(f"Debug Mode: {settings.DEBUG}")
 
@@ -34,7 +34,7 @@ async def lifespan(app: FastAPI):
     yield
 
     # Shutdown tasks
-    logger.info(f"🛑 Shutting down Portrait Generator API at {datetime.now()}")
+    logger.info(f"Shutting down Portrait Generator API at {datetime.now()}")
     # TODO: Close database connections
     # TODO: Clear cache
     # TODO: Cleanup resources

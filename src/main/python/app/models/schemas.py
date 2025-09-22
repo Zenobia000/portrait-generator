@@ -124,7 +124,7 @@ class StyleListResponse(BaseModel):
 # User Models (for future use)
 class UserCreate(BaseModel):
     """User registration model"""
-    email: str = Field(..., regex="^[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+$")
+    email: str = Field(..., pattern="^[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+$")
     name: str = Field(..., min_length=2, max_length=100)
     password: str = Field(..., min_length=8)
 
@@ -204,7 +204,7 @@ class BatchGenerationResponse(BaseModel):
 # Webhook Models
 class WebhookConfig(BaseModel):
     """Webhook configuration"""
-    url: str = Field(..., regex="^https?://")
+    url: str = Field(..., pattern="^https?://")
     events: List[str] = Field(..., min_items=1)
     secret: Optional[str] = None
     active: bool = True
