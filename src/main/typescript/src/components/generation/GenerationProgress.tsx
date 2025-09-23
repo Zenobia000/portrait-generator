@@ -20,14 +20,14 @@ interface GenerationProgressProps {
 }
 
 const STAGE_LABELS: Record<string, string> = {
-  initializing: '初始化中...',
-  loading_image: '載入圖片中...',
-  preprocessing: '前處理圖片...',
-  face_analysis: '分析人臉特徵...',
-  ai_generation: 'AI 生成中...',
-  post_processing: '後處理優化...',
-  finalizing: '完成中...',
-  completed: '生成完成！',
+  initializing: 'Initializing...',
+  loading_image: 'Loading your photo...',
+  preprocessing: 'Analyzing composition...',
+  face_analysis: 'Understanding your features...',
+  ai_generation: 'Creating magic...',
+  post_processing: 'Perfecting details...',
+  finalizing: 'Almost ready...',
+  completed: 'Your portrait is ready!',
 };
 
 const GenerationProgress: React.FC<GenerationProgressProps> = ({
@@ -134,16 +134,16 @@ const GenerationProgress: React.FC<GenerationProgressProps> = ({
           <div className="flex items-center justify-center gap-3 mb-4">
             {getStatusIcon()}
             <h2 className={`text-2xl font-bold ${getStatusColor()}`}>
-              {result.status === 'completed' && '🎉 生成完成！'}
-              {result.status === 'failed' && '❌ 生成失敗'}
-              {result.status === 'processing' && '⚡ 生成中...'}
-              {result.status === 'pending' && '⏳ 排隊中...'}
+              {result.status === 'completed' && '🎉 Ready to shine!'}
+              {result.status === 'failed' && '❌ Generation failed'}
+              {result.status === 'processing' && '⚡ Creating magic...'}
+              {result.status === 'pending' && '⏳ Preparing...'}
             </h2>
           </div>
 
           {/* 任務 ID */}
           <p className="text-sm text-gray-500 font-mono">
-            任務 ID: {taskId}
+            Task ID: {taskId}
           </p>
         </div>
 
@@ -161,7 +161,7 @@ const GenerationProgress: React.FC<GenerationProgressProps> = ({
         {/* 處理時間資訊 */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8 text-center">
           <div className="bg-korean-pink-50 rounded-xl p-4">
-            <p className="text-sm text-gray-600">開始時間</p>
+            <p className="text-sm text-gray-600">Started</p>
             <p className="font-semibold text-korean-pink-700">
               {new Date(result.created_at).toLocaleTimeString('zh-TW')}
             </p>
@@ -169,7 +169,7 @@ const GenerationProgress: React.FC<GenerationProgressProps> = ({
 
           {result.completed_at && (
             <div className="bg-green-50 rounded-xl p-4">
-              <p className="text-sm text-gray-600">完成時間</p>
+              <p className="text-sm text-gray-600">Completed</p>
               <p className="font-semibold text-green-700">
                 {new Date(result.completed_at).toLocaleTimeString('zh-TW')}
               </p>
@@ -178,9 +178,9 @@ const GenerationProgress: React.FC<GenerationProgressProps> = ({
 
           {result.processing_time && (
             <div className="bg-korean-purple-50 rounded-xl p-4">
-              <p className="text-sm text-gray-600">處理時間</p>
+              <p className="text-sm text-gray-600">Duration</p>
               <p className="font-semibold text-korean-purple-700">
-                {result.processing_time.toFixed(1)} 秒
+                {result.processing_time.toFixed(1)}s
               </p>
             </div>
           )}
@@ -195,7 +195,7 @@ const GenerationProgress: React.FC<GenerationProgressProps> = ({
           >
             <div className="flex items-center gap-2 mb-2">
               <XCircle size={20} className="text-red-500" />
-              <h3 className="font-semibold text-red-700">錯誤詳情</h3>
+              <h3 className="font-semibold text-red-700">Error Details</h3>
             </div>
             <p className="text-red-600 text-sm">{result.error_message}</p>
           </motion.div>
@@ -214,10 +214,10 @@ const GenerationProgress: React.FC<GenerationProgressProps> = ({
               <div className="relative">
                 <div className="text-center mb-4">
                   <h3 className="text-xl font-bold text-korean-purple-700 mb-2">
-                    你的專屬形象照
+                    Your Professional Portrait
                   </h3>
                   <p className="text-korean-purple-600">
-                    點擊圖片查看完整尺寸
+                    Tap to view full size
                   </p>
                 </div>
 
@@ -285,14 +285,14 @@ const GenerationProgress: React.FC<GenerationProgressProps> = ({
                         window.URL.revokeObjectURL(url);
                       }, 100);
 
-                      toast.success('圖片下載成功！');
+                      toast.success('Image downloaded successfully!');
                     } catch (error) {
                       console.error('Download error:', error);
-                      toast.error(`下載失敗：${error instanceof Error ? error.message : '未知錯誤'}`);
+                      toast.error(`Download failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
                     }
                   }}
                 >
-                  下載圖片
+                  Download
                 </Button>
 
                 <Button
@@ -301,7 +301,7 @@ const GenerationProgress: React.FC<GenerationProgressProps> = ({
                   icon={Eye}
                   onClick={() => setShowResult(true)}
                 >
-                  查看大圖
+                  View Full Size
                 </Button>
 
                 <Button
@@ -310,7 +310,7 @@ const GenerationProgress: React.FC<GenerationProgressProps> = ({
                   icon={RefreshCw}
                   onClick={handleRetry}
                 >
-                  重新生成
+                  Create New
                 </Button>
               </div>
             </motion.div>
@@ -331,7 +331,7 @@ const GenerationProgress: React.FC<GenerationProgressProps> = ({
               onClick={handleCancel}
               className="text-red-600 border-red-300 hover:bg-red-50"
             >
-              取消生成
+              Cancel
             </Button>
           </div>
         )}

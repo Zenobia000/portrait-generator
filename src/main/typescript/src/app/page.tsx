@@ -28,12 +28,15 @@ export default function HomePage() {
   const [customSize, setCustomSize] = useState({ width: 800, height: 600 });
   const [showCustomSizeModal, setShowCustomSizeModal] = useState(false);
 
-  const handleImageUploaded = (imageInfo: ImageInfo) => {
+  const handleImageUploaded = async (imageInfo: ImageInfo) => {
     setUploadedImage(imageInfo);
     // 如果已經選擇了快速場景，直接跳到生成階段
     if (quickScenarioSelected && selectedStyle) {
       setCurrentStep('generation');
-      handleStartGeneration();
+      // 延遲執行，確保狀態更新完成
+      setTimeout(async () => {
+        await handleStartGeneration();
+      }, 100);
     } else {
       setCurrentStep('style');
     }
@@ -116,13 +119,13 @@ export default function HomePage() {
   const getStepTitle = () => {
     switch (currentStep) {
       case 'upload':
-        return '上傳你的照片';
+        return 'Your moment begins here';
       case 'style':
-        return '選擇風格';
+        return 'Choose your style';
       case 'generation':
-        return '生成中';
+        return 'Creating magic';
       case 'result':
-        return '完成！';
+        return 'Ready to shine';
       default:
         return '';
     }
@@ -131,13 +134,13 @@ export default function HomePage() {
   const getStepDescription = () => {
     switch (currentStep) {
       case 'upload':
-        return '上傳一張清晰的個人照片，我們來幫你創造專業形象照';
+        return 'Upload a clear photo of yourself. We\'ll transform it into something extraordinary.';
       case 'style':
-        return '選擇你喜歡的風格，每種都有獨特的魅力';
+        return 'Every style tells a story. Which one is yours?';
       case 'generation':
-        return 'AI 正在為你生成專屬的形象照，請稍候...';
+        return 'Our AI is crafting your perfect portrait. Beautiful things take time.';
       case 'result':
-        return '你的專屬形象照已經準備好了！';
+        return 'Your professional portrait is ready. Time to make an impression.';
       default:
         return '';
     }
@@ -164,7 +167,7 @@ export default function HomePage() {
               <Camera size={48} className="text-korean-pink-500" />
             </motion.div>
             <h1 className="korean-title text-5xl lg:text-6xl">
-              AI 形象照生成器
+              Portrait Studio
             </h1>
             <motion.div
               animate={{
@@ -178,7 +181,7 @@ export default function HomePage() {
           </div>
 
           <p className="korean-subtitle text-xl lg:text-2xl mb-4">
-            韓式拍貼機風格 · AI 智能證件照與社交頭像轉換器
+            Professional portraits. In seconds. Beautifully Korean.
           </p>
 
           <motion.div
@@ -187,7 +190,7 @@ export default function HomePage() {
             transition={{ duration: 3, repeat: Infinity }}
           >
             <Heart size={20} />
-            <span className="font-medium">由 AI 技術驅動，讓每張照片都充滿魅力</span>
+            <span className="font-medium">Powered by AI. Designed for you.</span>
             <Heart size={20} />
           </motion.div>
         </motion.div>
@@ -209,14 +212,14 @@ export default function HomePage() {
               onClick={() => setQuickScenarioSelected(false)}
               className="mb-4"
             >
-              ← 返回場景選擇
+              ← Choose Different Style
             </Button>
             <div className="bg-korean-purple-50 rounded-lg p-4 border border-korean-purple-200">
               <p className="text-korean-purple-700 font-medium">
-                已選擇風格：{selectedStyle === 'professional' ? '專業風格' : selectedStyle === 'korean' ? '韓式風格' : selectedStyle === 'casual' ? '休閒風格' : '創意風格'}
+                Style Selected: {selectedStyle === 'professional' ? 'Professional' : selectedStyle === 'korean' ? 'Korean Beauty' : selectedStyle === 'casual' ? 'Natural' : 'Creative'}
               </p>
               <p className="text-korean-purple-600 text-sm mt-1">
-                上傳照片後將直接進入生成流程
+                Upload your photo to begin the transformation
               </p>
             </div>
           </motion.div>
@@ -352,7 +355,7 @@ export default function HomePage() {
                     variant="outline"
                     onClick={() => setCurrentStep('upload')}
                   >
-                    ← 上一步
+                    ← Back
                   </Button>
 
                   <Button
@@ -362,7 +365,7 @@ export default function HomePage() {
                     disabled={!selectedStyle}
                     className="px-12"
                   >
-                    開始生成 ✨
+                    Create Portrait ✨
                   </Button>
                 </div>
               </motion.div>
@@ -419,14 +422,14 @@ export default function HomePage() {
                 onClick={() => setCurrentStep('upload')}
                 className="px-8"
               >
-                ← 返回上傳
+                ← Back to Upload
               </Button>
               <Button
                 variant="outline"
                 onClick={() => setCurrentStep('style')}
                 className="px-8"
               >
-                ← 調整風格
+                ← Change Style
               </Button>
               <Button
                 variant="secondary"
@@ -434,7 +437,7 @@ export default function HomePage() {
                 onClick={handleRestart}
                 className="px-12"
               >
-                🎯 重新開始
+                🎯 Start Over
               </Button>
             </div>
           </motion.div>
@@ -455,13 +458,13 @@ export default function HomePage() {
               onClick={(e) => e.stopPropagation()}
             >
               <h3 className="text-xl font-bold text-korean-purple-700 mb-4 text-center">
-                🎨 自訂尺寸設定
+                🎨 Custom Dimensions
               </h3>
 
               <div className="space-y-4 mb-6">
                 <div>
                   <label className="block text-sm font-medium text-korean-purple-600 mb-2">
-                    寬度 (px)
+                    Width (px)
                   </label>
                   <input
                     type="number"
@@ -476,7 +479,7 @@ export default function HomePage() {
 
                 <div>
                   <label className="block text-sm font-medium text-korean-purple-600 mb-2">
-                    高度 (px)
+                    Height (px)
                   </label>
                   <input
                     type="number"
@@ -491,38 +494,38 @@ export default function HomePage() {
 
                 {/* 預設尺寸快選 */}
                 <div>
-                  <p className="text-sm font-medium text-korean-purple-600 mb-2">常用尺寸快選：</p>
+                  <p className="text-sm font-medium text-korean-purple-600 mb-2">Quick presets:</p>
                   <div className="grid grid-cols-2 gap-2">
                     <button
                       onClick={() => setCustomSize({ width: 1200, height: 800 })}
                       className="p-2 text-xs bg-korean-pink-50 border border-korean-pink-200 rounded-lg hover:bg-korean-pink-100 transition-colors"
                     >
-                      1200×800<br/>橫版作品集
+                      1200×800<br/>Landscape
                     </button>
                     <button
                       onClick={() => setCustomSize({ width: 800, height: 1200 })}
                       className="p-2 text-xs bg-korean-blue-50 border border-korean-blue-200 rounded-lg hover:bg-korean-blue-100 transition-colors"
                     >
-                      800×1200<br/>直版海報
+                      800×1200<br/>Portrait
                     </button>
                     <button
                       onClick={() => setCustomSize({ width: 1920, height: 1080 })}
                       className="p-2 text-xs bg-korean-purple-50 border border-korean-purple-200 rounded-lg hover:bg-korean-purple-100 transition-colors"
                     >
-                      1920×1080<br/>桌布尺寸
+                      1920×1080<br/>Desktop
                     </button>
                     <button
                       onClick={() => setCustomSize({ width: 1000, height: 1000 })}
                       className="p-2 text-xs bg-korean-gray-50 border border-korean-gray-200 rounded-lg hover:bg-korean-gray-100 transition-colors"
                     >
-                      1000×1000<br/>正方形
+                      1000×1000<br/>Square
                     </button>
                   </div>
                 </div>
 
                 {/* 預覽比例 */}
                 <div className="bg-korean-gray-50 rounded-lg p-3">
-                  <p className="text-sm text-korean-gray-600 mb-2">預覽比例：</p>
+                  <p className="text-sm text-korean-gray-600 mb-2">Preview ratio:</p>
                   <div
                     className="bg-korean-pink-200 rounded border-2 border-dashed border-korean-pink-400 mx-auto"
                     style={{
@@ -542,7 +545,7 @@ export default function HomePage() {
                   onClick={() => setShowCustomSizeModal(false)}
                   className="flex-1"
                 >
-                  取消
+                  Cancel
                 </Button>
                 <Button
                   variant="primary"
@@ -552,7 +555,7 @@ export default function HomePage() {
                   }}
                   className="flex-1"
                 >
-                  確認設定
+                  Set Dimensions
                 </Button>
               </div>
             </motion.div>
@@ -568,14 +571,14 @@ export default function HomePage() {
         >
           <div className="space-y-2">
             <p className="text-sm text-gray-500">
-              © 2024 AI 形象照生成器 · 由 Gemini AI 技術驅動
+              © 2024 Portrait Studio · Powered by Gemini AI
             </p>
             <div className="flex items-center justify-center gap-4 text-xs text-gray-400">
-              <span>隱私政策</span>
+              <span>Privacy</span>
               <span>|</span>
-              <span>服務條款</span>
+              <span>Terms</span>
               <span>|</span>
-              <span>聯絡我們</span>
+              <span>Support</span>
             </div>
           </div>
         </motion.footer>
