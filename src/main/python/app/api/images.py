@@ -324,15 +324,25 @@ async def get_result_image(
     # Default: look for original generated image
     file_path = Path(settings.OUTPUT_PATH) / f"{image_id}.jpg"
     logger.debug(f"Serving result image from path: {file_path}")
+    logger.info(f"Looking for result image: {image_id}")
 
     if not file_path.is_file():
         # Fallback for other extensions
+        logger.debug(f"Primary file not found: {file_path}, checking alternative extensions")
         for ext in ["png", "jpeg", "webp"]:
             file_path_alt = Path(settings.OUTPUT_PATH) / f"{image_id}.{ext}"
+            logger.debug(f"Checking alternative: {file_path_alt}")
             if file_path_alt.is_file():
                 file_path = file_path_alt
+                logger.debug(f"Found alternative file: {file_path}")
                 break
         else:
+            # List available files for debugging
+            available_files = list(Path(settings.OUTPUT_PATH).glob("*.jpg")) + \
+                            list(Path(settings.OUTPUT_PATH).glob("*.png")) + \
+                            list(Path(settings.OUTPUT_PATH).glob("*.jpeg")) + \
+                            list(Path(settings.OUTPUT_PATH).glob("*.webp"))
+            logger.error(f"Result image not found for {image_id}. Available files: {[f.name for f in available_files]}")
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail=f"Result image not found for {image_id}"

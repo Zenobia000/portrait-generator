@@ -112,6 +112,8 @@ export default function HomePage() {
     setTaskId(null);
     setEnhancementLevel(0.7);
     setHasCompleted(false);
+    setGeneratedImageUrl(null);  // 清理生成圖片 URL
+    setResultImageId(null);      // 清理結果圖片 ID
     setQuickScenarioSelected(false);
     setCustomSize({ width: 800, height: 600 });
     setShowCustomSizeModal(false);
@@ -458,7 +460,14 @@ export default function HomePage() {
               </Button>
               <Button
                 variant="outline"
-                onClick={() => setCurrentStep('style')}
+                onClick={() => {
+                  setCurrentStep('style');
+                  // 清理之前的生成結果，準備重新生成
+                  setTaskId(null);
+                  setGeneratedImageUrl(null);
+                  setResultImageId(null);
+                  setHasCompleted(false);
+                }}
                 className="px-8"
               >
                 ← Change Style
