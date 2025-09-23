@@ -283,20 +283,90 @@ async def get_result_image(
 
     # Handle different format requests
     if format == "zip":
-        # Return ZIP file with all formats
-        zip_path = Path(settings.OUTPUT_PATH) / f"portraits_{image_id}.zip"
-        if zip_path.exists():
-            return FileResponse(
-                str(zip_path),
-                media_type="application/zip",
-                filename=f"portraits_{image_id}.zip",
-                headers={
-                    "Access-Control-Allow-Origin": "*",
-                    "Access-Control-Allow-Methods": "GET",
-                    "Access-Control-Allow-Headers": "*",
-                    "Cache-Control": "public, max-age=3600"
-                }
+        # Create ZIP file with multiple formats dynamically
+        import zipfile
+        import tempfile
+        import io
+        from PIL import Image
+
+        # Find the original image
+        original_path = None
+        for ext in ["jpg", "jpeg", "png"]:
+            potential_path = Path(settings.OUTPUT_PATH) / f"{image_id}.{ext}"
+            if potential_path.exists():
+                original_path = potential_path
+                break
+
+        if not original_path:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=f"Original image not found for {image_id}"
             )
+
+        # Create temporary ZIP file
+        with tempfile.NamedTemporaryFile(delete=False, suffix='.zip') as temp_zip:
+            with zipfile.ZipFile(temp_zip.name, 'w', zipfile.ZIP_DEFLATED) as zip_file:
+
+                # Add original JPG
+                zip_file.write(original_path, f"{image_id}_original.jpg")
+
+                # Create and add PNG version (with transparency)
+                try:
+                    image = Image.open(original_path)
+                    if image.mode != 'RGBA':
+                        image = image.convert('RGBA')
+
+                    # Save PNG to memory buffer then add to ZIP
+                    png_buffer = io.BytesIO()
+                    image.save(png_buffer, format='PNG', quality=95)
+                    zip_file.writestr(f"{image_id}_transparent.png", png_buffer.getvalue())
+                except Exception as e:
+                    logger.warning(f"Failed to create PNG version: {e}")
+
+                # Add different sized versions
+                try:
+                    # Instagram size (1080x1080)
+                    instagram_img = image.resize((1080, 1080), Image.LANCZOS)
+                    # Convert RGBA to RGB for JPEG compatibility
+                    if instagram_img.mode == 'RGBA':
+                        instagram_img = instagram_img.convert('RGB')
+                    instagram_buffer = io.BytesIO()
+                    instagram_img.save(instagram_buffer, format='JPEG', quality=95)
+                    zip_file.writestr(f"{image_id}_instagram_1080x1080.jpg", instagram_buffer.getvalue())
+
+                    # LinkedIn size (400x400)
+                    linkedin_img = image.resize((400, 400), Image.LANCZOS)
+                    # Convert RGBA to RGB for JPEG compatibility
+                    if linkedin_img.mode == 'RGBA':
+                        linkedin_img = linkedin_img.convert('RGB')
+                    linkedin_buffer = io.BytesIO()
+                    linkedin_img.save(linkedin_buffer, format='JPEG', quality=95)
+                    zip_file.writestr(f"{image_id}_linkedin_400x400.jpg", linkedin_buffer.getvalue())
+
+                    # ID Photo size (360x450 - 2寸)
+                    id_img = image.resize((360, 450), Image.LANCZOS)
+                    # Convert RGBA to RGB for JPEG compatibility
+                    if id_img.mode == 'RGBA':
+                        id_img = id_img.convert('RGB')
+                    id_buffer = io.BytesIO()
+                    id_img.save(id_buffer, format='JPEG', quality=95)
+                    zip_file.writestr(f"{image_id}_id_photo_2inch.jpg", id_buffer.getvalue())
+
+                except Exception as e:
+                    logger.warning(f"Failed to create resized versions: {e}")
+
+        # Return the ZIP file
+        return FileResponse(
+            temp_zip.name,
+            media_type="application/zip",
+            filename=f"portraits_{image_id}_all_formats.zip",
+            headers={
+                "Access-Control-Allow-Origin": "*",
+                "Access-Control-Allow-Methods": "GET",
+                "Access-Control-Allow-Headers": "*",
+                "Cache-Control": "public, max-age=3600"
+            }
+        )
 
     elif format in ["instagram", "linkedin", "facebook", "id-photo"]:
         # Look for platform-specific formatted images
