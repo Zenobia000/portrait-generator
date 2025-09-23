@@ -310,7 +310,7 @@ export default function HomePage() {
                 transition={{ duration: 0.4 }}
               >
                 <PhotoPreview
-                  imageUrl={`/api/v1/images/${uploadedImage.id}`}
+                  imageUrl={ApiService.getImageUrl(uploadedImage.id)}
                   onConfirm={() => {
                     if (quickScenarioSelected && selectedStyle) {
                       setCurrentStep('generation');
@@ -421,8 +421,8 @@ export default function HomePage() {
                 transition={{ duration: 0.4 }}
               >
                 <DualPreview
-                  originalImage={uploadedImage ? `/api/v1/images/${uploadedImage.id}` : undefined}
-                  generatedImage={generatedImageUrl || (taskId ? `/api/v1/images/results/${taskId}` : undefined)}
+                  originalImage={uploadedImage ? ApiService.getImageUrl(uploadedImage.id) : undefined}
+                  generatedImage={generatedImageUrl || (taskId ? `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8002/api/v1'}/images/results/${taskId}` : undefined)}
                   isGenerating={false}
                   taskId={taskId}
                 />

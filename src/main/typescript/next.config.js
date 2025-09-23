@@ -6,7 +6,7 @@ const nextConfig = {
     return [
       {
         source: '/api/v1/:path*',
-        destination: 'http://localhost:8001/api/v1/:path*',
+        destination: 'http://localhost:8002/api/v1/:path*',
       },
     ]
   },
@@ -15,7 +15,7 @@ const nextConfig = {
       {
         protocol: 'http',
         hostname: 'localhost',
-        port: '8001',
+        port: '8002',
         pathname: '/api/v1/**',
       },
     ],

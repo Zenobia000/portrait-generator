@@ -269,6 +269,13 @@ export default function PhotoPreview({ imageUrl, onConfirm, onBack }: PhotoPrevi
                   maxHeight: '80vh',
                   maxWidth: '100%'
                 }}
+                onError={(e) => {
+                  console.error('Preview image failed to load:', imageUrl);
+                  console.error('Image load error:', e);
+                }}
+                onLoad={() => {
+                  console.log('Preview image loaded successfully:', imageUrl);
+                }}
               />
             </motion.div>
           </div>
