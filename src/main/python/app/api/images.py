@@ -321,6 +321,57 @@ async def get_result_image(
                 }
             )
 
+    # Handle PNG format conversion
+    if format == "png":
+        # Look for PNG version first, then convert from JPG if needed
+        png_path = Path(settings.OUTPUT_PATH) / f"{image_id}.png"
+        jpg_path = Path(settings.OUTPUT_PATH) / f"{image_id}.jpg"
+
+        if png_path.exists():
+            return FileResponse(
+                str(png_path),
+                media_type="image/png",
+                filename=f"{image_id}.png",
+                headers={
+                    "Access-Control-Allow-Origin": "*",
+                    "Access-Control-Allow-Methods": "GET",
+                    "Access-Control-Allow-Headers": "*",
+                    "Cache-Control": "public, max-age=3600"
+                }
+            )
+        elif jpg_path.exists():
+            # Convert JPG to PNG on-the-fly
+            try:
+                from PIL import Image
+                import io
+
+                # Load and convert image
+                image = Image.open(jpg_path)
+                # Convert to RGBA for transparency support
+                if image.mode != 'RGBA':
+                    image = image.convert('RGBA')
+
+                # Save as PNG to memory buffer
+                img_buffer = io.BytesIO()
+                image.save(img_buffer, format='PNG', quality=95)
+                img_buffer.seek(0)
+
+                return StreamingResponse(
+                    io.BytesIO(img_buffer.read()),
+                    media_type="image/png",
+                    headers={
+                        "Content-Disposition": f"attachment; filename={image_id}.png",
+                        "Access-Control-Allow-Origin": "*",
+                        "Access-Control-Allow-Methods": "GET",
+                        "Access-Control-Allow-Headers": "*",
+                        "Cache-Control": "public, max-age=3600"
+                    }
+                )
+            except Exception as e:
+                logger.error(f"Failed to convert image to PNG: {e}")
+                # Fall back to original file
+                pass
+
     # Default: look for original generated image
     file_path = Path(settings.OUTPUT_PATH) / f"{image_id}.jpg"
     logger.debug(f"Serving result image from path: {file_path}")
@@ -348,14 +399,22 @@ async def get_result_image(
                 detail=f"Result image not found for {image_id}"
             )
 
-    # Determine media type
+    # Determine media type and filename
     media_type = "image/png" if file_path.suffix == ".png" else "image/jpeg"
+
+    # Fix filename logic - use proper extension based on actual file
+    if format and format in ["jpg", "jpeg", "png"]:
+        # For specific format requests, use the format as extension
+        filename = f"{image_id}.{format}"
+    else:
+        # Use the actual file extension
+        filename = f"{image_id}{file_path.suffix}"
 
     # Add CORS headers for download support
     return FileResponse(
         str(file_path),
         media_type=media_type,
-        filename=f"{image_id}_{format or 'original'}{file_path.suffix}",
+        filename=filename,
         headers={
             "Access-Control-Allow-Origin": "*",
             "Access-Control-Allow-Methods": "GET",
