@@ -76,6 +76,7 @@ export default function PhotoPreview({ imageUrl, onConfirm, onBack }: PhotoPrevi
 
   const handleMouseDown = (e: React.MouseEvent) => {
     if (!cropMode) return;
+    e.preventDefault();
     setIsDragging(true);
     setDragStart({
       x: e.clientX - adjustments.position.x,
@@ -85,6 +86,7 @@ export default function PhotoPreview({ imageUrl, onConfirm, onBack }: PhotoPrevi
 
   const handleMouseMove = (e: React.MouseEvent) => {
     if (!isDragging || !cropMode) return;
+    e.preventDefault();
     setAdjustments(prev => ({
       ...prev,
       position: {
@@ -96,6 +98,16 @@ export default function PhotoPreview({ imageUrl, onConfirm, onBack }: PhotoPrevi
 
   const handleMouseUp = () => {
     setIsDragging(false);
+  };
+
+  const handleWheel = (e: React.WheelEvent) => {
+    if (!cropMode) return;
+    e.preventDefault();
+    const delta = e.deltaY > 0 ? -0.05 : 0.05;
+    setAdjustments(prev => ({
+      ...prev,
+      scale: Math.max(0.5, Math.min(3, prev.scale + delta))
+    }));
   };
 
   const updateAdjustment = (key: keyof PhotoAdjustments, value: number) => {
@@ -225,9 +237,9 @@ export default function PhotoPreview({ imageUrl, onConfirm, onBack }: PhotoPrevi
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: -20 }}
-      className="w-full max-w-5xl mx-auto"
+      className="w-full max-w-6xl mx-auto px-4"
     >
-      <div className="photo-booth-card p-6">
+      <div className="photo-booth-card p-4 lg:p-6">
         {/* 標題 */}
         <div className="text-center mb-6">
           <h3 className="text-2xl font-bold text-korean-purple-700 mb-2">
@@ -238,73 +250,22 @@ export default function PhotoPreview({ imageUrl, onConfirm, onBack }: PhotoPrevi
           </p>
         </div>
 
-        {/* 預覽區域 */}
-        <div className="bg-black rounded-xl overflow-hidden mb-6 relative aspect-square">
-          <div
-            className="w-full h-full flex items-center justify-center cursor-move"
-            onMouseDown={handleMouseDown}
-            onMouseMove={handleMouseMove}
-            onMouseUp={handleMouseUp}
-            onMouseLeave={handleMouseUp}
-          >
-            <motion.div
-              ref={imageRef}
-              className="relative"
-              style={{
-                transform: `translate(${adjustments.position.x}px, ${adjustments.position.y}px) rotate(${adjustments.rotation}deg) scale(${adjustments.scale})`,
-                filter: generatePreviewFilterStyle()
-              }}
-              animate={{
-                transform: `translate(${adjustments.position.x}px, ${adjustments.position.y}px) rotate(${adjustments.rotation}deg) scale(${adjustments.scale})`,
-                filter: generatePreviewFilterStyle()
-              }}
-              transition={{ type: "spring", stiffness: 100, damping: 20 }}
-            >
-              <img
-                src={imageUrl}
-                alt="Preview"
-                className="max-w-full max-h-full object-contain"
-                draggable={false}
-                style={{
-                  maxHeight: '80vh',
-                  maxWidth: '100%'
-                }}
-                onError={(e) => {
-                  console.error('Preview image failed to load:', imageUrl);
-                  console.error('Image load error:', e);
-                }}
-                onLoad={() => {
-                  console.log('Preview image loaded successfully:', imageUrl);
-                }}
-              />
-            </motion.div>
-          </div>
-
-          {/* 裁切框指示 */}
-          {cropMode && (
-            <div className="absolute inset-4 border-2 border-dashed border-white/60 pointer-events-none">
-              <div className="absolute -top-6 left-0 text-xs text-white font-medium">
-                Crop Area
-              </div>
-            </div>
-          )}
-        </div>
 
         {/* iPhone 風格類別選擇器 */}
-        <div className="mb-6">
+        <div className="mb-4 lg:mb-6">
           <div className="flex justify-center">
-            <div className="bg-gray-100 rounded-full p-1 flex gap-1">
+            <div className="bg-gray-100 rounded-full p-1 flex flex-wrap gap-1 max-w-full">
               {adjustmentCategories.map((category) => (
                 <button
                   key={category.id}
                   onClick={() => setActiveCategory(category.id)}
-                  className={`flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium transition-all duration-200 ${
+                  className={`flex items-center gap-1 lg:gap-2 px-2 lg:px-4 py-1.5 lg:py-2 rounded-full text-xs lg:text-sm font-medium transition-all duration-200 ${
                     activeCategory === category.id
                       ? 'bg-white text-korean-purple-700 shadow-sm'
                       : 'text-gray-600 hover:text-gray-800'
                   }`}
                 >
-                  {category.icon}
+                  {React.cloneElement(category.icon as React.ReactElement, { size: 16 })}
                   <span className="hidden sm:inline">{category.name}</span>
                 </button>
               ))}
@@ -312,16 +273,81 @@ export default function PhotoPreview({ imageUrl, onConfirm, onBack }: PhotoPrevi
           </div>
         </div>
 
-        {/* 調整控制面板 */}
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={activeCategory}
-            initial={{ opacity: 0, x: 20 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: -20 }}
-            transition={{ duration: 0.3 }}
-            className="space-y-4 mb-6 h-96 overflow-y-auto bg-gray-50 rounded-lg p-4"
-          >
+        {/* 大螢幕：側邊布局，小螢幕：垂直布局 */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 lg:gap-6 mb-6">
+          {/* 預覽區域 - 在大螢幕占 2 列 */}
+          <div className="lg:col-span-2 order-1 lg:order-1">
+            {/* 預覽區域內容移到這裡 */}
+            <div className="bg-gradient-to-br from-gray-100 to-gray-200 rounded-xl overflow-hidden relative" style={{ aspectRatio: '4/3', maxHeight: '60vh' }}>
+              <div
+                className={`w-full h-full flex items-center justify-center ${cropMode ? 'cursor-move' : 'cursor-default'} select-none`}
+                onMouseDown={handleMouseDown}
+                onMouseMove={handleMouseMove}
+                onMouseUp={handleMouseUp}
+                onMouseLeave={handleMouseUp}
+                onWheel={handleWheel}
+              >
+                <motion.div
+                  ref={imageRef}
+                  className="relative"
+                  style={{
+                    transform: `translate(${adjustments.position.x}px, ${adjustments.position.y}px) rotate(${adjustments.rotation}deg) scale(${adjustments.scale})`,
+                    filter: generatePreviewFilterStyle()
+                  }}
+                  animate={{
+                    transform: `translate(${adjustments.position.x}px, ${adjustments.position.y}px) rotate(${adjustments.rotation}deg) scale(${adjustments.scale})`,
+                    filter: generatePreviewFilterStyle()
+                  }}
+                  transition={{ type: "spring", stiffness: 100, damping: 20 }}
+                >
+                  <img
+                    src={imageUrl}
+                    alt="Preview"
+                    className="max-w-full max-h-full object-contain"
+                    draggable={false}
+                    style={{
+                      maxHeight: '55vh',
+                      maxWidth: '100%',
+                      userSelect: 'none'
+                    }}
+                    onError={(e) => {
+                      console.error('Preview image failed to load:', imageUrl);
+                      console.error('Image load error:', e);
+                    }}
+                    onLoad={() => {
+                      console.log('Preview image loaded successfully:', imageUrl);
+                    }}
+                  />
+                </motion.div>
+              </div>
+
+              {/* 裁切框指示 */}
+              {cropMode && (
+                <div className="absolute inset-6 border-2 border-dashed border-blue-500 pointer-events-none">
+                  <div className="absolute -top-8 left-0 bg-blue-500 text-white text-xs px-2 py-1 rounded font-medium">
+                    🖱️ 拖拉移動 · 🖱️ 滾輪縮放
+                  </div>
+                  {/* 裁切框角落指示器 */}
+                  <div className="absolute -top-1 -left-1 w-3 h-3 bg-blue-500 rounded-full"></div>
+                  <div className="absolute -top-1 -right-1 w-3 h-3 bg-blue-500 rounded-full"></div>
+                  <div className="absolute -bottom-1 -left-1 w-3 h-3 bg-blue-500 rounded-full"></div>
+                  <div className="absolute -bottom-1 -right-1 w-3 h-3 bg-blue-500 rounded-full"></div>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* 調整控制面板 - 在大螢幕占 1 列 */}
+          <div className="order-2 lg:order-2">
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={activeCategory}
+                initial={{ opacity: 0, x: 20 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -20 }}
+                transition={{ duration: 0.3 }}
+                className="space-y-3 max-h-96 lg:max-h-[60vh] overflow-y-auto bg-gray-50 rounded-lg p-3 lg:p-4"
+              >
             {currentCategory?.adjustments.map((adj) => {
               const value = adjustments[adj.key as keyof PhotoAdjustments] as number;
               const displayValue = adj.multiplier ? Math.round(value * adj.multiplier) : value;
@@ -369,21 +395,23 @@ export default function PhotoPreview({ imageUrl, onConfirm, onBack }: PhotoPrevi
                 </div>
               );
             })}
-          </motion.div>
-        </AnimatePresence>
+              </motion.div>
+            </AnimatePresence>
+          </div>
+        </div>
 
         {/* 快捷操作 */}
         <div className="flex flex-wrap gap-2 mb-6 justify-center">
           <button
             onClick={() => setCropMode(!cropMode)}
-            className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
+            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
               cropMode
-                ? 'bg-korean-pink-500 text-white'
+                ? 'bg-blue-500 text-white shadow-lg'
                 : 'bg-gray-200 text-gray-600 hover:bg-gray-300'
             }`}
           >
             <Crop size={16} />
-            {cropMode ? 'Exit Crop' : 'Crop Mode'}
+            {cropMode ? '✓ 結束裁切' : '✂️ 裁切模式'}
           </button>
 
           <button
@@ -391,7 +419,7 @@ export default function PhotoPreview({ imageUrl, onConfirm, onBack }: PhotoPrevi
             className="flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium bg-gray-200 text-gray-600 hover:bg-gray-300 transition-colors"
           >
             <RotateCcw size={16} />
-            Reset All
+            🔄 重置所有
           </button>
         </div>
 
