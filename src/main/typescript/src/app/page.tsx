@@ -9,6 +9,8 @@ import Button from '@/components/ui/Button';
 import ImageUpload from '@/components/upload/ImageUpload';
 import StyleSelector from '@/components/styles/StyleSelector';
 import GenerationProgress from '@/components/generation/GenerationProgress';
+import QuickScenarios from '@/components/landing/QuickScenarios';
+import DualPreview from '@/components/preview/DualPreview';
 import ApiService from '@/services/api';
 import type { ImageInfo, StyleType, GenerationRequest } from '@/types/api';
 
@@ -21,6 +23,8 @@ export default function HomePage() {
   const [taskId, setTaskId] = useState<string | null>(null);
   const [enhancementLevel, setEnhancementLevel] = useState(0.7);
   const [hasCompleted, setHasCompleted] = useState(false);
+  const [generatedImageUrl, setGeneratedImageUrl] = useState<string | null>(null);
+  const [quickScenarioSelected, setQuickScenarioSelected] = useState(false);
 
   const handleImageUploaded = (imageInfo: ImageInfo) => {
     setUploadedImage(imageInfo);
@@ -55,11 +59,31 @@ export default function HomePage() {
     }
   };
 
-  const handleGenerationComplete = () => {
+  const handleGenerationComplete = (imageUrl?: string) => {
     if (!hasCompleted) {
       setCurrentStep('result');
       setHasCompleted(true);
+      if (imageUrl) {
+        setGeneratedImageUrl(imageUrl);
+      }
     }
+  };
+
+  const handleQuickScenarioSelect = (scenario: any) => {
+    setQuickScenarioSelected(true);
+    // 根據場景設定預設風格
+    const styleMap: { [key: string]: StyleType } = {
+      'id-photo': 'professional',
+      'instagram': 'korean',
+      'linkedin': 'professional',
+      'facebook': 'casual',
+      'creative': 'creative',
+      'all-sizes': 'korean'
+    };
+
+    setSelectedStyle(styleMap[scenario.id] || 'korean');
+    // 直接跳到上傳步驟，但記住已選擇場景
+    setCurrentStep('upload');
   };
 
   const handleRestart = () => {
@@ -136,7 +160,7 @@ export default function HomePage() {
           </div>
 
           <p className="korean-subtitle text-xl lg:text-2xl mb-4">
-            韓式拍貼機風格 · 30秒生成專業形象照
+            韓式拍貼機風格 · AI 智能證件照與社交頭像轉換器
           </p>
 
           <motion.div
@@ -149,6 +173,11 @@ export default function HomePage() {
             <Heart size={20} />
           </motion.div>
         </motion.div>
+
+        {/* 快速場景選擇 - 只在 upload 步驟顯示 */}
+        {currentStep === 'upload' && !quickScenarioSelected && (
+          <QuickScenarios onScenarioSelect={handleQuickScenarioSelect} />
+        )}
 
         {/* 步驟指示器 */}
         <motion.div
@@ -297,7 +326,7 @@ export default function HomePage() {
             )}
 
             {/* 步驟 3: 生成進度 */}
-            {(currentStep === 'generation' || currentStep === 'result') && taskId && (
+            {currentStep === 'generation' && taskId && (
               <motion.div
                 key="generation"
                 initial={{ opacity: 0, x: 50 }}
@@ -309,6 +338,24 @@ export default function HomePage() {
                   taskId={taskId}
                   onComplete={handleGenerationComplete}
                   onRetry={handleRestart}
+                />
+              </motion.div>
+            )}
+
+            {/* 步驟 4: 結果展示 - 雙預覽模式 */}
+            {currentStep === 'result' && (
+              <motion.div
+                key="result"
+                initial={{ opacity: 0, x: 50 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -50 }}
+                transition={{ duration: 0.4 }}
+              >
+                <DualPreview
+                  originalImage={uploadedImage ? `/api/v1/images/${uploadedImage.id}` : undefined}
+                  generatedImage={generatedImageUrl || (taskId ? `/api/v1/images/results/${taskId}` : undefined)}
+                  isGenerating={false}
+                  taskId={taskId}
                 />
               </motion.div>
             )}

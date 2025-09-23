@@ -25,9 +25,21 @@
       "WebFetch(domain:ai.google.dev)",
       "Bash(pip install:*)",
       "Bash(npx @playwright/mcp@latest browse:*)",
-      "Bash(curl:*)"
+      "Bash(curl:*)",
+      "WebFetch(domain:apidog.com)",
+      "Bash(pip3 install:*)",
+      "mcp__context7__resolve-library-id",
+      "mcp__context7__get-library-docs",
+      "Bash(pip uninstall:*)",
+      "Read(//home/os-sunnie.gd.weng/python_workstation/side-project/**)"
     ],
     "deny": [],
     "ask": []
-  }
+  },
+  "enabledMcpjsonServers": [
+    "brave-search",
+    "context7",
+    "github",
+    "playwright"
+  ]
 }

@@ -8,6 +8,22 @@ module.exports = {
   theme: {
     extend: {
       colors: {
+        // Meta/Facebook 設計系統色彩
+        'meta': {
+          'blue': '#1877F2',
+          'blue-dark': '#166FE5',
+          'blue-light': '#42A5F5',
+          'hover': '#166FE5',
+          'background': '#F0F2F5',
+          'surface': '#FFFFFF',
+          'border': '#DADDE1',
+          'text': '#1C1E21',
+          'text-secondary': '#65676B'
+        },
+        'gradient': {
+          'start': '#FF6B6B',
+          'end': '#4ECDC4'
+        },
         // 韓國拍貼機風格色彩
         'korean': {
           'pink': {
