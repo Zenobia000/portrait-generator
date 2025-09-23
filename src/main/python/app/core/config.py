@@ -22,6 +22,7 @@ class Settings(BaseSettings):
     API_V1_PREFIX: str = "/api/v1"
     PROJECT_NAME: str = "Portrait Generator"
     VERSION: str = "1.0.0"
+    SERVER_URL: str = Field(default="http://localhost:8000", env="SERVER_URL")
 
     # Security
     SECRET_KEY: str = Field(

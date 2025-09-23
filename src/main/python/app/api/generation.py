@@ -168,8 +168,7 @@ async def process_generation(task_id: str, request: GenerationRequest):
         generation_tasks[task_id]["progress"] = 100
         generation_tasks[task_id]["stage"] = "completed"
         # Generate full URL for frontend
-        base_url = "http://localhost:8001"  # TODO: Get from settings
-        result_url = f"{base_url}/api/v1/images/results/{result_id}"
+        result_url = f"{settings.SERVER_URL}/api/v1/images/results/{result_id}"
 
         generation_tasks[task_id]["result"] = {
             "image_id": result_id,
