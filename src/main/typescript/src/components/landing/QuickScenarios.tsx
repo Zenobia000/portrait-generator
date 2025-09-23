@@ -66,12 +66,12 @@ const scenarios: ScenarioOption[] = [
   {
     id: 'creative',
     name: '創意風格',
-    description: '個性化設計',
+    description: '個性化設計 + 自訂尺寸',
     icon: <Palette size={32} />,
     style: 'creative',
     bgGradient: 'from-korean-purple-500 to-korean-pink-500',
-    targetSize: '自訂尺寸',
-    usage: ['作品集', '藝術展示']
+    targetSize: '點擊設定',
+    usage: ['作品集', '藝術展示', '自由創作']
   },
   {
     id: 'all-sizes',

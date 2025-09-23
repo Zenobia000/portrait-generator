@@ -25,10 +25,18 @@ export default function HomePage() {
   const [hasCompleted, setHasCompleted] = useState(false);
   const [generatedImageUrl, setGeneratedImageUrl] = useState<string | null>(null);
   const [quickScenarioSelected, setQuickScenarioSelected] = useState(false);
+  const [customSize, setCustomSize] = useState({ width: 800, height: 600 });
+  const [showCustomSizeModal, setShowCustomSizeModal] = useState(false);
 
   const handleImageUploaded = (imageInfo: ImageInfo) => {
     setUploadedImage(imageInfo);
-    setCurrentStep('style');
+    // 如果已經選擇了快速場景，直接跳到生成階段
+    if (quickScenarioSelected && selectedStyle) {
+      setCurrentStep('generation');
+      handleStartGeneration();
+    } else {
+      setCurrentStep('style');
+    }
   };
 
   const handleStyleSelected = (style: StyleType) => {
@@ -82,6 +90,13 @@ export default function HomePage() {
     };
 
     setSelectedStyle(styleMap[scenario.id] || 'korean');
+
+    // 如果是創意風格，需要額外設定
+    if (scenario.id === 'creative') {
+      setCustomSize({ width: 800, height: 600 }); // 預設自訂尺寸
+      setShowCustomSizeModal(true);
+    }
+
     // 直接跳到上傳步驟，但記住已選擇場景
     setCurrentStep('upload');
   };
@@ -93,6 +108,9 @@ export default function HomePage() {
     setTaskId(null);
     setEnhancementLevel(0.7);
     setHasCompleted(false);
+    setQuickScenarioSelected(false);
+    setCustomSize({ width: 800, height: 600 });
+    setShowCustomSizeModal(false);
   };
 
   const getStepTitle = () => {
@@ -177,6 +195,31 @@ export default function HomePage() {
         {/* 快速場景選擇 - 只在 upload 步驟顯示 */}
         {currentStep === 'upload' && !quickScenarioSelected && (
           <QuickScenarios onScenarioSelect={handleQuickScenarioSelect} />
+        )}
+
+        {/* 場景選擇後的返回按鈕 */}
+        {currentStep === 'upload' && quickScenarioSelected && (
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="text-center mb-6"
+          >
+            <Button
+              variant="outline"
+              onClick={() => setQuickScenarioSelected(false)}
+              className="mb-4"
+            >
+              ← 返回場景選擇
+            </Button>
+            <div className="bg-korean-purple-50 rounded-lg p-4 border border-korean-purple-200">
+              <p className="text-korean-purple-700 font-medium">
+                已選擇風格：{selectedStyle === 'professional' ? '專業風格' : selectedStyle === 'korean' ? '韓式風格' : selectedStyle === 'casual' ? '休閒風格' : '創意風格'}
+              </p>
+              <p className="text-korean-purple-600 text-sm mt-1">
+                上傳照片後將直接進入生成流程
+              </p>
+            </div>
+          </motion.div>
         )}
 
         {/* 步驟指示器 */}
@@ -394,6 +437,125 @@ export default function HomePage() {
                 🎯 重新開始
               </Button>
             </div>
+          </motion.div>
+        )}
+
+        {/* 自訂尺寸模態框 */}
+        {showCustomSizeModal && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+            onClick={() => setShowCustomSizeModal(false)}
+          >
+            <motion.div
+              initial={{ scale: 0.9, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              className="bg-white rounded-2xl p-6 max-w-md w-full shadow-xl"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <h3 className="text-xl font-bold text-korean-purple-700 mb-4 text-center">
+                🎨 自訂尺寸設定
+              </h3>
+
+              <div className="space-y-4 mb-6">
+                <div>
+                  <label className="block text-sm font-medium text-korean-purple-600 mb-2">
+                    寬度 (px)
+                  </label>
+                  <input
+                    type="number"
+                    min="100"
+                    max="2048"
+                    value={customSize.width}
+                    onChange={(e) => setCustomSize({ ...customSize, width: parseInt(e.target.value) || 800 })}
+                    className="korean-input w-full"
+                    placeholder="800"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-korean-purple-600 mb-2">
+                    高度 (px)
+                  </label>
+                  <input
+                    type="number"
+                    min="100"
+                    max="2048"
+                    value={customSize.height}
+                    onChange={(e) => setCustomSize({ ...customSize, height: parseInt(e.target.value) || 600 })}
+                    className="korean-input w-full"
+                    placeholder="600"
+                  />
+                </div>
+
+                {/* 預設尺寸快選 */}
+                <div>
+                  <p className="text-sm font-medium text-korean-purple-600 mb-2">常用尺寸快選：</p>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      onClick={() => setCustomSize({ width: 1200, height: 800 })}
+                      className="p-2 text-xs bg-korean-pink-50 border border-korean-pink-200 rounded-lg hover:bg-korean-pink-100 transition-colors"
+                    >
+                      1200×800<br/>橫版作品集
+                    </button>
+                    <button
+                      onClick={() => setCustomSize({ width: 800, height: 1200 })}
+                      className="p-2 text-xs bg-korean-blue-50 border border-korean-blue-200 rounded-lg hover:bg-korean-blue-100 transition-colors"
+                    >
+                      800×1200<br/>直版海報
+                    </button>
+                    <button
+                      onClick={() => setCustomSize({ width: 1920, height: 1080 })}
+                      className="p-2 text-xs bg-korean-purple-50 border border-korean-purple-200 rounded-lg hover:bg-korean-purple-100 transition-colors"
+                    >
+                      1920×1080<br/>桌布尺寸
+                    </button>
+                    <button
+                      onClick={() => setCustomSize({ width: 1000, height: 1000 })}
+                      className="p-2 text-xs bg-korean-gray-50 border border-korean-gray-200 rounded-lg hover:bg-korean-gray-100 transition-colors"
+                    >
+                      1000×1000<br/>正方形
+                    </button>
+                  </div>
+                </div>
+
+                {/* 預覽比例 */}
+                <div className="bg-korean-gray-50 rounded-lg p-3">
+                  <p className="text-sm text-korean-gray-600 mb-2">預覽比例：</p>
+                  <div
+                    className="bg-korean-pink-200 rounded border-2 border-dashed border-korean-pink-400 mx-auto"
+                    style={{
+                      width: Math.min(200, customSize.width / (Math.max(customSize.width, customSize.height) / 200)),
+                      height: Math.min(150, customSize.height / (Math.max(customSize.width, customSize.height) / 200))
+                    }}
+                  />
+                  <p className="text-xs text-korean-gray-500 text-center mt-1">
+                    {customSize.width} × {customSize.height} px
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex gap-3">
+                <Button
+                  variant="outline"
+                  onClick={() => setShowCustomSizeModal(false)}
+                  className="flex-1"
+                >
+                  取消
+                </Button>
+                <Button
+                  variant="primary"
+                  onClick={() => {
+                    setShowCustomSizeModal(false);
+                    // 可以在這裡儲存自訂尺寸到場景設定中
+                  }}
+                  className="flex-1"
+                >
+                  確認設定
+                </Button>
+              </div>
+            </motion.div>
           </motion.div>
         )}
 
