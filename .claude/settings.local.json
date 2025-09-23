@@ -33,7 +33,13 @@
       "Bash(pip uninstall:*)",
       "Read(//home/os-sunnie.gd.weng/python_workstation/side-project/**)",
       "WebFetch(domain:support.apple.com)",
-      "WebFetch(domain:www.tapsmart.com)"
+      "WebFetch(domain:www.tapsmart.com)",
+      "Bash(pkill:*)",
+      "Bash(/bashes)",
+      "Bash(lsof:*)",
+      "Bash(xargs kill:*)",
+      "Bash(netstat:*)",
+      "Bash(kill:*)"
     ],
     "deny": [],
     "ask": []

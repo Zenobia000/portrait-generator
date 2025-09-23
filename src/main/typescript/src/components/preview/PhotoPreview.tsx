@@ -4,7 +4,7 @@ import React, { useState, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   RotateCcw, Move, ZoomIn, ZoomOut, Crop, Sliders, Palette,
-  Sun, Contrast, Brightness, Shadows, Lightbulb, Droplets,
+  Sun, Contrast, Lightbulb, Droplets,
   Thermometer, Zap, Focus, Sparkles, Circle, Square
 } from 'lucide-react';
 import Button from '../ui/Button';
@@ -143,8 +143,8 @@ export default function PhotoPreview({ imageUrl, onConfirm, onBack }: PhotoPrevi
       adjustments: [
         { key: 'exposure', name: 'Exposure', icon: <Sun size={16} />, min: -100, max: 100, step: 1 },
         { key: 'brilliance', name: 'Brilliance', icon: <Lightbulb size={16} />, min: -100, max: 100, step: 1 },
-        { key: 'highlights', name: 'Highlights', icon: <Brightness size={16} />, min: -100, max: 100, step: 1 },
-        { key: 'shadows', name: 'Shadows', icon: <Shadows size={16} />, min: -100, max: 100, step: 1 },
+        { key: 'highlights', name: 'Highlights', icon: <Sun size={16} />, min: -100, max: 100, step: 1 },
+        { key: 'shadows', name: 'Shadows', icon: <Circle size={16} />, min: -100, max: 100, step: 1 },
         { key: 'contrast', name: 'Contrast', icon: <Contrast size={16} />, min: -100, max: 100, step: 1 },
         { key: 'brightness', name: 'Brightness', icon: <Sun size={16} />, min: -100, max: 100, step: 1 },
         { key: 'blackPoint', name: 'Black Point', icon: <Circle size={16} />, min: -100, max: 100, step: 1 }
