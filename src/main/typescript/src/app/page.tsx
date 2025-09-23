@@ -11,10 +11,11 @@ import StyleSelector from '@/components/styles/StyleSelector';
 import GenerationProgress from '@/components/generation/GenerationProgress';
 import QuickScenarios from '@/components/landing/QuickScenarios';
 import DualPreview from '@/components/preview/DualPreview';
+import PhotoPreview from '@/components/preview/PhotoPreview';
 import ApiService from '@/services/api';
 import type { ImageInfo, StyleType, GenerationRequest } from '@/types/api';
 
-type Step = 'upload' | 'style' | 'generation' | 'result';
+type Step = 'upload' | 'preview' | 'style' | 'generation' | 'result';
 
 export default function HomePage() {
   const [currentStep, setCurrentStep] = useState<Step>('upload');
@@ -30,16 +31,8 @@ export default function HomePage() {
 
   const handleImageUploaded = async (imageInfo: ImageInfo) => {
     setUploadedImage(imageInfo);
-    // 如果已經選擇了快速場景，直接跳到生成階段
-    if (quickScenarioSelected && selectedStyle) {
-      setCurrentStep('generation');
-      // 延遲執行，確保狀態更新完成
-      setTimeout(async () => {
-        await handleStartGeneration();
-      }, 100);
-    } else {
-      setCurrentStep('style');
-    }
+    // 總是跳到預覽步驟，讓用戶確認照片和裁切
+    setCurrentStep('preview');
   };
 
   const handleStyleSelected = (style: StyleType) => {
@@ -85,14 +78,14 @@ export default function HomePage() {
     // 根據場景設定預設風格
     const styleMap: { [key: string]: StyleType } = {
       'id-photo': 'professional',
-      'instagram': 'korean',
+      'instagram': 'professional',
       'linkedin': 'professional',
       'facebook': 'casual',
       'creative': 'creative',
-      'all-sizes': 'korean'
+      'all-sizes': 'professional'
     };
 
-    setSelectedStyle(styleMap[scenario.id] || 'korean');
+    setSelectedStyle(styleMap[scenario.id] || 'professional');
 
     // 如果是創意風格，需要額外設定
     if (scenario.id === 'creative') {
@@ -120,6 +113,8 @@ export default function HomePage() {
     switch (currentStep) {
       case 'upload':
         return 'Your moment begins here';
+      case 'preview':
+        return 'Perfect your shot';
       case 'style':
         return 'Choose your style';
       case 'generation':
@@ -135,6 +130,8 @@ export default function HomePage() {
     switch (currentStep) {
       case 'upload':
         return 'Upload a clear photo of yourself. We\'ll transform it into something extraordinary.';
+      case 'preview':
+        return 'Adjust cropping and preview your photo. Make sure it looks perfect before we begin.';
       case 'style':
         return 'Every style tells a story. Which one is yours?';
       case 'generation':
@@ -181,7 +178,7 @@ export default function HomePage() {
           </div>
 
           <p className="korean-subtitle text-xl lg:text-2xl mb-4">
-            Professional portraits. In seconds. Beautifully Korean.
+            Professional portraits. In seconds. Beautifully crafted.
           </p>
 
           <motion.div
@@ -216,7 +213,7 @@ export default function HomePage() {
             </Button>
             <div className="bg-korean-purple-50 rounded-lg p-4 border border-korean-purple-200">
               <p className="text-korean-purple-700 font-medium">
-                Style Selected: {selectedStyle === 'professional' ? 'Professional' : selectedStyle === 'korean' ? 'Korean Beauty' : selectedStyle === 'casual' ? 'Natural' : 'Creative'}
+                Style Selected: {selectedStyle === 'professional' ? 'Professional' : selectedStyle === 'casual' ? 'Natural' : 'Creative'}
               </p>
               <p className="text-korean-purple-600 text-sm mt-1">
                 Upload your photo to begin the transformation
@@ -233,9 +230,9 @@ export default function HomePage() {
           className="mb-12"
         >
           <div className="flex justify-center items-center gap-4 lg:gap-8">
-            {(['upload', 'style', 'generation', 'result'] as Step[]).map((step, index) => {
+            {(['upload', 'preview', 'style', 'generation', 'result'] as Step[]).map((step, index) => {
               const isActive = currentStep === step;
-              const isCompleted = ['upload', 'style', 'generation', 'result'].indexOf(currentStep) > index;
+              const isCompleted = ['upload', 'preview', 'style', 'generation', 'result'].indexOf(currentStep) > index;
               const stepNumber = index + 1;
 
               return (
@@ -262,7 +259,7 @@ export default function HomePage() {
                     )}
                   </motion.div>
 
-                  {index < 3 && (
+                  {index < 4 && (
                     <div
                       className={`w-8 lg:w-16 h-1 transition-all duration-300 ${
                         isCompleted ? 'bg-green-500' : 'bg-gray-200'
@@ -303,7 +300,33 @@ export default function HomePage() {
               </motion.div>
             )}
 
-            {/* 步驟 2: 選擇風格 */}
+            {/* 步驟 2: 預覽與調整 */}
+            {currentStep === 'preview' && uploadedImage && (
+              <motion.div
+                key="preview"
+                initial={{ opacity: 0, x: 50 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -50 }}
+                transition={{ duration: 0.4 }}
+              >
+                <PhotoPreview
+                  imageUrl={`/api/v1/images/${uploadedImage.id}`}
+                  onConfirm={() => {
+                    if (quickScenarioSelected && selectedStyle) {
+                      setCurrentStep('generation');
+                      setTimeout(async () => {
+                        await handleStartGeneration();
+                      }, 100);
+                    } else {
+                      setCurrentStep('style');
+                    }
+                  }}
+                  onBack={() => setCurrentStep('upload')}
+                />
+              </motion.div>
+            )}
+
+            {/* 步驟 3: 選擇風格 */}
             {currentStep === 'style' && (
               <motion.div
                 key="style"
@@ -353,7 +376,7 @@ export default function HomePage() {
                 <div className="flex flex-col sm:flex-row gap-4 justify-center">
                   <Button
                     variant="outline"
-                    onClick={() => setCurrentStep('upload')}
+                    onClick={() => setCurrentStep('preview')}
                   >
                     ← Back
                   </Button>

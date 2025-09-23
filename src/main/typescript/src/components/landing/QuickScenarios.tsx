@@ -38,7 +38,7 @@ const scenarios: ScenarioOption[] = [
     name: 'Instagram',
     description: 'Square perfection',
     icon: <Instagram size={32} />,
-    style: 'korean',
+    style: 'professional',
     bgGradient: 'from-korean-pink-500 to-korean-purple-600',
     targetSize: '1080×1080',
     usage: ['Instagram', 'Social Media']
@@ -78,7 +78,7 @@ const scenarios: ScenarioOption[] = [
     name: 'All Formats',
     description: 'Complete package',
     icon: <Camera size={32} />,
-    style: 'korean',
+    style: 'professional',
     bgGradient: 'from-gradient-start to-gradient-end',
     targetSize: 'All sizes',
     usage: ['Batch', 'Everything']
@@ -123,7 +123,7 @@ export default function QuickScenarios({ onScenarioSelect }: QuickScenariosProps
                 relative cursor-pointer rounded-2xl p-6 text-white transition-all duration-300
                 bg-gradient-to-br ${scenario.bgGradient}
                 hover:shadow-2xl hover:scale-105 hover:-translate-y-2
-                group-hover:shadow-xl
+                group-hover:shadow-xl overflow-visible
               `}
             >
               {/* 背景光效 */}
@@ -156,7 +156,7 @@ export default function QuickScenarios({ onScenarioSelect }: QuickScenariosProps
               </div>
 
               {/* 懸浮效果 - 使用場景 */}
-              <div className="absolute inset-x-0 -bottom-2 opacity-0 group-hover:opacity-100 transition-all duration-300 transform translate-y-2 group-hover:translate-y-0 z-50">
+              <div className="absolute inset-x-0 -bottom-2 opacity-0 group-hover:opacity-100 transition-all duration-300 transform translate-y-2 group-hover:translate-y-0 z-[60]">
                 <div className="bg-white rounded-lg shadow-xl p-3 mx-2 border border-korean-gray-200">
                   <div className="text-xs text-gray-600 space-y-1">
                     <div className="font-medium text-gray-800">Perfect for:</div>
@@ -169,6 +169,15 @@ export default function QuickScenarios({ onScenarioSelect }: QuickScenariosProps
                   </div>
                 </div>
               </div>
+
+              {/* PRO 標籤 (僅限創意風格) */}
+              {scenario.id === 'creative' && (
+                <div className="absolute -top-2 -right-2 z-[70]">
+                  <div className="bg-gradient-to-r from-yellow-400 to-orange-500 text-white text-xs font-bold px-2 py-1 rounded-full shadow-lg">
+                    PRO
+                  </div>
+                </div>
+              )}
             </div>
           </motion.div>
         ))}
