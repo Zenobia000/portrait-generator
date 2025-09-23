@@ -309,7 +309,7 @@ export default function HomePage() {
                     variant="outline"
                     onClick={() => setCurrentStep('upload')}
                   >
-                    上一步
+                    ← 上一步
                   </Button>
 
                   <Button
@@ -370,14 +370,30 @@ export default function HomePage() {
             transition={{ delay: 0.5 }}
             className="text-center mt-12"
           >
-            <Button
-              variant="secondary"
-              size="lg"
-              onClick={handleRestart}
-              className="px-12"
-            >
-              重新開始 🎯
-            </Button>
+            <div className="flex flex-col sm:flex-row gap-4 justify-center">
+              <Button
+                variant="outline"
+                onClick={() => setCurrentStep('upload')}
+                className="px-8"
+              >
+                ← 返回上傳
+              </Button>
+              <Button
+                variant="outline"
+                onClick={() => setCurrentStep('style')}
+                className="px-8"
+              >
+                ← 調整風格
+              </Button>
+              <Button
+                variant="secondary"
+                size="lg"
+                onClick={handleRestart}
+                className="px-12"
+              >
+                🎯 重新開始
+              </Button>
+            </div>
           </motion.div>
         )}
 

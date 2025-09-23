@@ -319,7 +319,13 @@ const GenerationProgress: React.FC<GenerationProgressProps> = ({
 
         {/* 處理中的操作按鈕 */}
         {result.status === 'processing' && (
-          <div className="flex justify-center">
+          <div className="flex flex-col sm:flex-row gap-4 justify-center">
+            <Button
+              variant="outline"
+              onClick={() => onRetry?.()}
+            >
+              ← 返回重新開始
+            </Button>
             <Button
               variant="outline"
               onClick={handleCancel}
@@ -332,14 +338,20 @@ const GenerationProgress: React.FC<GenerationProgressProps> = ({
 
         {/* 失敗後的重試按鈕 */}
         {result.status === 'failed' && (
-          <div className="flex justify-center">
+          <div className="flex flex-col sm:flex-row gap-4 justify-center">
+            <Button
+              variant="outline"
+              onClick={() => onRetry?.()}
+            >
+              ← 返回重新開始
+            </Button>
             <Button
               variant="primary"
               size="lg"
               icon={RefreshCw}
               onClick={handleRetry}
             >
-              重新開始
+              重新生成
             </Button>
           </div>
         )}

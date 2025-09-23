@@ -156,8 +156,8 @@ export default function QuickScenarios({ onScenarioSelect }: QuickScenariosProps
               </div>
 
               {/* 懸浮效果 - 使用場景 */}
-              <div className="absolute inset-x-0 -bottom-2 opacity-0 group-hover:opacity-100 transition-all duration-300 transform translate-y-2 group-hover:translate-y-0">
-                <div className="bg-white rounded-lg shadow-lg p-3 mx-2">
+              <div className="absolute inset-x-0 -bottom-2 opacity-0 group-hover:opacity-100 transition-all duration-300 transform translate-y-2 group-hover:translate-y-0 z-50">
+                <div className="bg-white rounded-lg shadow-xl p-3 mx-2 border border-korean-gray-200">
                   <div className="text-xs text-gray-600 space-y-1">
                     <div className="font-medium text-gray-800">適用於：</div>
                     {scenario.usage.map((use, idx) => (
