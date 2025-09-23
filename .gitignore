@@ -63,6 +63,14 @@ logs/
 output/*
 !output/.gitkeep
 
+# Upload Files
+uploads/*
+!uploads/.gitkeep
+src/main/python/output/*
+!src/main/python/output/.gitkeep
+src/main/python/uploads/*
+!src/main/python/uploads/.gitkeep
+
 # Temporary Files
 tmp/
 temp/
