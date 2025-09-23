@@ -11,7 +11,14 @@ const nextConfig = {
     ]
   },
   images: {
-    domains: ['localhost'],
+    remotePatterns: [
+      {
+        protocol: 'http',
+        hostname: 'localhost',
+        port: '8001',
+        pathname: '/api/v1/**',
+      },
+    ],
     formats: ['image/webp', 'image/avif'],
   },
 }

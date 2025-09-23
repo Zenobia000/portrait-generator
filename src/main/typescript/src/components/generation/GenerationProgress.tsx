@@ -249,11 +249,29 @@ const GenerationProgress: React.FC<GenerationProgressProps> = ({
                   variant="primary"
                   size="lg"
                   icon={Download}
-                  onClick={() => {
-                    const link = document.createElement('a');
-                    link.href = result.result_url!;
-                    link.download = `portrait-${taskId}.jpg`;
-                    link.click();
+                  onClick={async () => {
+                    try {
+                      const response = await fetch(result.result_url!, {
+                        method: 'GET',
+                      });
+
+                      if (!response.ok) throw new Error('下載失敗');
+
+                      const blob = await response.blob();
+                      const url = window.URL.createObjectURL(blob);
+                      const link = document.createElement('a');
+                      link.href = url;
+                      link.download = `korean-portrait-${taskId}.jpg`;
+                      document.body.appendChild(link);
+                      link.click();
+                      link.remove();
+                      window.URL.revokeObjectURL(url);
+
+                      toast.success('圖片下載成功！');
+                    } catch (error) {
+                      console.error('Download error:', error);
+                      toast.error('下載失敗，請重試');
+                    }
                   }}
                 >
                   下載圖片

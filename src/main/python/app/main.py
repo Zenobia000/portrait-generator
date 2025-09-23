@@ -12,7 +12,7 @@ from datetime import datetime
 import os
 from typing import Dict, Any
 
-from app.api import health, images, generation, styles
+from app.api import health, images, generation, styles, gemini
 from app.core.config import settings
 from app.core.logging import setup_logging
 
@@ -105,6 +105,7 @@ app.include_router(health.router, prefix="/api/v1", tags=["Health"])
 app.include_router(images.router, prefix="/api/v1", tags=["Images"])
 app.include_router(generation.router, prefix="/api/v1", tags=["Generation"])
 app.include_router(styles.router, prefix="/api/v1", tags=["Styles"])
+app.include_router(gemini.router, prefix="/api/v1", tags=["Gemini"])
 
 # Metrics endpoint (Prometheus)
 @app.get("/metrics", tags=["Monitoring"])

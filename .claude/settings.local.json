@@ -18,7 +18,14 @@
       "Bash(git rm:*)",
       "Bash(python:*)",
       "Bash(npm install)",
-      "Bash(npm run dev:*)"
+      "Bash(npm run dev:*)",
+      "Bash(git clone:*)",
+      "Bash(npx @playwright/mcp@latest)",
+      "WebSearch",
+      "WebFetch(domain:ai.google.dev)",
+      "Bash(pip install:*)",
+      "Bash(npx @playwright/mcp@latest browse:*)",
+      "Bash(curl:*)"
     ],
     "deny": [],
     "ask": []

@@ -7,6 +7,8 @@ from typing import Dict, Any
 from datetime import datetime
 import uuid
 import asyncio
+from pathlib import Path
+import shutil
 
 from app.models.schemas import (
     GenerationRequest,
@@ -17,12 +19,14 @@ from app.models.schemas import (
 from app.core.config import settings
 from app.core.logging import logger
 from app.services.generation_service import GenerationService
+from app.services.gemini_image_service import GeminiImageService
 
 router = APIRouter(prefix="/generation")
 
 # In-memory task storage (replace with Redis in production)
 generation_tasks: Dict[str, Dict[str, Any]] = {}
 generation_service = GenerationService()
+gemini_image_service = GeminiImageService()
 
 @router.post("/generate", response_model=GenerationResponse)
 async def generate_portrait(
@@ -101,22 +105,72 @@ async def process_generation(task_id: str, request: GenerationRequest):
             generation_tasks[task_id]["progress"] = progress
             await asyncio.sleep(duration)  # Simulate processing time
 
-        # TODO: Actual generation with Gemini API
-        # result = await generation_service.generate(
-        #     image_id=request.image_id,
-        #     style=request.style,
-        #     enhancement_level=request.enhancement_level
-        # )
+        # Real AI generation with Gemini 2.5 Flash Image
+        generation_tasks[task_id]["stage"] = "ai_generation"
+        generation_tasks[task_id]["progress"] = 60
 
-        # Simulate successful completion
+        # Get the uploaded image path
+        upload_path = Path(settings.UPLOAD_PATH) / f"{request.image_id}.jpg"
+        if not upload_path.exists():
+            # Try other extensions
+            for ext in ["png", "jpeg", "webp"]:
+                alt_path = Path(settings.UPLOAD_PATH) / f"{request.image_id}.{ext}"
+                if alt_path.exists():
+                    upload_path = alt_path
+                    break
+            else:
+                raise Exception(f"Source image not found: {request.image_id}")
+
+        # Generate styled portrait with Gemini
+        generation_result = await gemini_image_service.generate_styled_portrait(
+            image_path=str(upload_path),
+            style=request.style,
+            enhancement_level=request.enhancement_level,
+            custom_prompt=request.custom_prompt
+        )
+
         result_id = str(uuid.uuid4())
+        output_path = Path(settings.OUTPUT_DIR) / f"{result_id}.jpg"
+
+        if generation_result["success"]:
+            if generation_result.get("generated_image_data"):
+                # Save the real generated image
+                success = await gemini_image_service.save_generated_image(
+                    generation_result["generated_image_data"],
+                    str(output_path)
+                )
+                if not success:
+                    raise Exception("Failed to save generated image")
+                logger.info(f"Real AI generation saved to {output_path}")
+            else:
+                # Mock mode: copy and enhance the original uploaded image
+                logger.info("Running in mock mode - using original image as result")
+
+                # Try to copy the uploaded image as the result
+                if upload_path.exists():
+                    shutil.copy(upload_path, output_path)
+                    logger.info(f"Mock mode: Copied uploaded image to {output_path}")
+                else:
+                    # Fallback to sample image
+                    source_image_path = Path("sunny.jpg")
+                    if source_image_path.is_file():
+                        shutil.copy(source_image_path, output_path)
+                        logger.info(f"Mock mode: Copied sample image to {output_path}")
+                    else:
+                        # Create placeholder
+                        output_path.touch()
+                        logger.warning("Mock mode: Created placeholder file")
+        else:
+            error_msg = generation_result.get("error", "Generation failed")
+            raise Exception(f"Generation failed: {error_msg}")
+
         generation_tasks[task_id]["status"] = GenerationStatus.COMPLETED
         generation_tasks[task_id]["progress"] = 100
         generation_tasks[task_id]["stage"] = "completed"
         generation_tasks[task_id]["result"] = {
             "image_id": result_id,
-            "url": f"/api/v1/results/{result_id}",
-            "download_url": f"/api/v1/results/{result_id}/download"
+            "url": f"/api/v1/images/results/{result_id}",
+            "download_url": f"/api/v1/images/results/{result_id}" # Simplified for now
         }
         generation_tasks[task_id]["completed_at"] = datetime.now()
 

@@ -20,6 +20,10 @@ from app.models.schemas import ImageUploadResponse, ImageInfo
 router = APIRouter(prefix="/images")
 image_processor = ImageProcessor()
 
+# Ensure upload and output directories exist
+Path(settings.UPLOAD_PATH).mkdir(parents=True, exist_ok=True)
+Path(settings.OUTPUT_PATH).mkdir(parents=True, exist_ok=True)
+
 @router.post("/upload", response_model=ImageUploadResponse)
 async def upload_image(
     file: UploadFile = File(...),
@@ -262,3 +266,22 @@ async def validate_image(image_id: str) -> Dict[str, Any]:
         "recommendations": validation_result["recommendations"],
         "confidence": validation_result["confidence"]
     }
+
+@router.get("/results/{image_id}", tags=["Images"])
+async def get_result_image(image_id: str):
+    """
+    Retrieve a generated result image
+    """
+    # Note: In a real app, you might have different extensions
+    file_path = Path(settings.OUTPUT_PATH) / f"{image_id}.jpg"
+    logger.debug(f"Serving result image from path: {file_path}")
+
+    if not file_path.is_file():
+        # Fallback for other extensions if needed, e.g., png
+        file_path_png = Path(settings.OUTPUT_PATH) / f"{image_id}.png"
+        if file_path_png.is_file():
+            file_path = file_path_png
+        else:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Result image not found")
+
+    return FileResponse(str(file_path))
