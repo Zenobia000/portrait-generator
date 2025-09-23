@@ -60,7 +60,14 @@ class ImageProcessor:
             # Fallback to OpenCV if no faces found or face_recognition unavailable
             if face_count == 0 and HAS_OPENCV and self.face_cascade is not None:
                 try:
-                    gray = cv2.cvtColor(image_array, cv2.COLOR_RGB2GRAY)
+                    # Ensure image has the right format for OpenCV
+                    if len(image_array.shape) == 3:
+                        # RGB image
+                        gray = cv2.cvtColor(image_array, cv2.COLOR_RGB2GRAY)
+                    else:
+                        # Already grayscale
+                        gray = image_array
+
                     faces_cv = self.face_cascade.detectMultiScale(
                         gray,
                         scaleFactor=1.1,
@@ -102,7 +109,18 @@ class ImageProcessor:
                 else:
                     confidence = face_ratio * 10
 
+            # Debug: Log detailed face detection info
             logger.info(f"Face detection: found {face_count} face(s) with confidence {confidence:.2f}")
+            if face_count > 1:
+                logger.info(f"Face locations: {face_locations}")
+                for i, location in enumerate(face_locations[:3]):  # Log first 3 faces
+                    if isinstance(location, tuple):
+                        top, right, bottom, left = location
+                        size = (bottom - top) * (right - left)
+                        logger.info(f"Face {i+1}: position=({top},{left},{bottom},{right}), size={size}")
+                    else:
+                        x, y, w, h = location
+                        logger.info(f"Face {i+1}: position=({x},{y},{w},{h}), size={w*h}")
 
             return {
                 "faces_detected": face_count > 0,
@@ -147,8 +165,14 @@ class ImageProcessor:
             # Crop to square
             image = image.crop((left, top, right, bottom))
 
-            # Resize to target size
-            image = image.resize(self.target_size, Image.Resampling.LANCZOS)
+            # Resize to target size (handle different Pillow versions)
+            try:
+                # Pillow >= 9.1.0
+                resample = Image.Resampling.LANCZOS
+            except AttributeError:
+                # Pillow < 9.1.0
+                resample = Image.LANCZOS
+            image = image.resize(self.target_size, resample)
 
             # If OpenCV is available, enhance the image
             if HAS_OPENCV:
@@ -190,7 +214,11 @@ class ImageProcessor:
         except Exception as e:
             logger.error(f"Preprocessing error: {e}")
             # Return original image if preprocessing fails
-            return image.resize(self.target_size, Image.Resampling.LANCZOS)
+            try:
+                resample = Image.Resampling.LANCZOS
+            except AttributeError:
+                resample = Image.LANCZOS
+            return image.resize(self.target_size, resample)
 
     async def validate_for_generation(self, image: Image.Image) -> Dict[str, Any]:
         """

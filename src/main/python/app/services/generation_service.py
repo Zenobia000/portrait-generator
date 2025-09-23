@@ -10,7 +10,7 @@ from datetime import datetime
 
 # Try to import Gemini API
 try:
-    import google.generativeai as genai
+    from google import genai
     HAS_GEMINI = True
 except ImportError:
     HAS_GEMINI = False
@@ -23,21 +23,17 @@ class GenerationService:
     """Service for AI portrait generation"""
 
     def __init__(self):
-        # Initialize Gemini API (if key is available and library is installed)
+        # Initialize Gemini API with new SDK (if key is available and library is installed)
         if HAS_GEMINI and settings.GEMINI_API_KEY:
-            genai.configure(api_key=settings.GEMINI_API_KEY)
-            self.model = genai.GenerativeModel(
-                model_name=settings.GEMINI_MODEL,
-                generation_config={
-                    "temperature": settings.GEMINI_TEMPERATURE,
-                    "top_k": settings.GEMINI_TOP_K,
-                    "top_p": settings.GEMINI_TOP_P,
-                    "max_output_tokens": settings.GEMINI_MAX_OUTPUT_TOKENS,
-                }
-            )
-            logger.info("Gemini API initialized successfully")
+            try:
+                self.client = genai.Client(api_key=settings.GEMINI_API_KEY)
+                self.model_name = settings.GEMINI_MODEL
+                logger.info("Gemini API initialized successfully")
+            except Exception as e:
+                logger.error(f"Failed to initialize Gemini client: {e}")
+                self.client = None
         else:
-            self.model = None
+            self.client = None
             if not HAS_GEMINI:
                 logger.warning("Gemini API library not installed - running in mock mode")
             else:
@@ -131,24 +127,30 @@ class GenerationService:
             Important: This is for a portrait generation service. Keep the output professional and appropriate.
             """
 
-            if self.model:
-                # Actual Gemini API call
-                # Note: Gemini currently doesn't support direct image generation
-                # This is a placeholder for future integration or alternative approach
+            if self.client:
+                # Actual Gemini API call with new SDK
+                # Note: This is the legacy generation service, mainly using for analysis
 
-                # For now, we'll use Gemini for image analysis and description
-                response = self.model.generate_content([
-                    enhanced_prompt,
-                    image
-                ])
+                try:
+                    response = await asyncio.to_thread(
+                        self.client.models.generate_content,
+                        model=self.model_name,
+                        contents=[enhanced_prompt, image]
+                    )
 
-                # TODO: Integrate with actual image generation service (e.g., Stable Diffusion, DALL-E)
-                result = {
-                    "success": True,
-                    "description": response.text if response else "Portrait analysis complete",
-                    "style_applied": style.value,
-                    "enhancement_level": enhancement_level
-                }
+                    result = {
+                        "success": True,
+                        "description": response.text if hasattr(response, 'text') and response.text else "Portrait analysis complete",
+                        "style_applied": style.value,
+                        "enhancement_level": enhancement_level
+                    }
+                except Exception as e:
+                    logger.error(f"Gemini API call failed: {e}")
+                    result = {
+                        "success": False,
+                        "error": str(e),
+                        "style_applied": style.value
+                    }
 
             else:
                 # Mock mode for development

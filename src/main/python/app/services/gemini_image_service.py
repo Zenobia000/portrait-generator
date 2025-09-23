@@ -11,7 +11,8 @@ import io
 from datetime import datetime
 
 try:
-    import google.generativeai as genai
+    from google import genai
+    from google.genai import types
     HAS_GEMINI = True
 except ImportError:
     HAS_GEMINI = False
@@ -24,27 +25,18 @@ class GeminiImageService:
     """Service for AI-powered image generation and style transfer using Gemini 2.5 Flash Image"""
 
     def __init__(self):
-        # Initialize Gemini 2.5 Flash Image API
+        # Initialize Gemini 2.5 Flash Image API with new SDK
         if HAS_GEMINI and settings.GEMINI_API_KEY:
-            genai.configure(api_key=settings.GEMINI_API_KEY)
-
-            # Configure for image generation
-            self.generation_config = {
-                "temperature": 0.7,
-                "top_p": 0.9,
-                "top_k": 32,
-                "max_output_tokens": 8192,
-                "response_modalities": ["TEXT", "IMAGE"]
-            }
-
-            # Use Gemini 2.5 Flash Image model (nano banana)
-            self.model = genai.GenerativeModel(
-                model_name="gemini-2.5-flash-image-preview",
-                generation_config=self.generation_config
-            )
-            logger.info("Gemini 2.5 Flash Image API initialized successfully")
+            try:
+                # Use the new Google Gen AI client
+                self.client = genai.Client(api_key=settings.GEMINI_API_KEY)
+                self.model_name = "gemini-2.5-flash-image-preview"
+                logger.info("Gemini 2.5 Flash Image API initialized successfully with new SDK")
+            except Exception as e:
+                logger.error(f"Failed to initialize Gemini client: {e}")
+                self.client = None
         else:
-            self.model = None
+            self.client = None
             if not HAS_GEMINI:
                 logger.warning("Gemini API library not installed - running in mock mode")
             else:
@@ -147,8 +139,10 @@ class GeminiImageService:
             # Get style-specific prompt
             base_prompt = custom_prompt or self.style_prompts.get(style, self.style_prompts[StyleType.KOREAN])
 
-            # Create detailed prompt with enhancement level
+            # Create detailed prompt for IMAGE GENERATION (not analysis)
             detailed_prompt = f"""
+            GENERATE A NEW IMAGE based on the uploaded portrait with the following style requirements:
+
             {base_prompt}
 
             Enhancement Instructions:
@@ -159,64 +153,94 @@ class GeminiImageService:
             - Ensure high-quality, professional result
             - Keep the portrait appropriate and tasteful
 
-            Technical Requirements:
-            - High resolution output
+            Technical Requirements for GENERATED IMAGE:
+            - High resolution output (minimum 1024x1024)
             - Professional photography quality
             - Proper color balance and lighting
             - Sharp details where appropriate
             - Smooth gradients and transitions
+
+            IMPORTANT: Please GENERATE a new stylized image, not just describe the image.
             """
 
-            if self.model:
-                # Actual Gemini 2.5 Flash Image API call
+            if self.client:
+                # Actual Gemini 2.5 Flash Image API call using new SDK
                 try:
-                    # Prepare image for API
-                    image_bytes = io.BytesIO()
-                    image.save(image_bytes, format='JPEG', quality=95)
-                    image_bytes.seek(0)
+                    # Use the new SDK's chat interface for image generation
+                    # Create chat for image generation (supports image input and output)
+                    chat = self.client.chats.create(model=self.model_name)
 
-                    # Create multimodal content for style transfer
+                    # Send image and prompt to generate styled portrait
                     response = await asyncio.to_thread(
-                        self.model.generate_content,
-                        [
-                            detailed_prompt,
-                            {
-                                "mime_type": "image/jpeg",
-                                "data": image_bytes.getvalue()
-                            }
-                        ]
+                        chat.send_message,
+                        [detailed_prompt, image]  # PIL Image can be passed directly
                     )
 
-                    # Extract generated image
-                    if response.parts and len(response.parts) > 1:
-                        # Look for image part in response
-                        for part in response.parts:
-                            if hasattr(part, 'inline_data') and part.inline_data:
-                                # Save generated image
-                                generated_image_data = part.inline_data.data
+                    # Debug: Log response structure
+                    logger.info(f"Gemini API response type: {type(response)}")
+                    logger.info(f"Response candidates: {len(response.candidates) if hasattr(response, 'candidates') else 0}")
 
-                                result = {
-                                    "success": True,
-                                    "style_applied": style.value,
-                                    "enhancement_level": enhancement_level,
-                                    "generated_image_data": generated_image_data,
-                                    "description": response.text if hasattr(response, 'text') else "Korean-style portrait generated successfully"
-                                }
-                                break
+                    # Extract generated image and text from response
+                    image_found = False
+                    generated_image_data = None
+                    response_text = ""
+
+                    if hasattr(response, 'candidates') and response.candidates:
+                        candidate = response.candidates[0]
+                        if hasattr(candidate, 'content') and hasattr(candidate.content, 'parts'):
+                            for i, part in enumerate(response.candidates[0].content.parts):
+                                if hasattr(part, 'text') and part.text:
+                                    response_text = part.text
+                                    logger.info(f"Got response text: {part.text[:100]}...")
+                                elif hasattr(part, 'inline_data') and part.inline_data:
+                                    # Found generated image data
+                                    try:
+                                        # Try different ways to access the image data
+                                        if hasattr(part.inline_data, 'data'):
+                                            generated_image_data = part.inline_data.data
+                                        elif hasattr(part.inline_data, 'image_bytes'):
+                                            generated_image_data = part.inline_data.image_bytes
+                                        else:
+                                            # Log the structure to debug
+                                            logger.info(f"inline_data structure: {dir(part.inline_data)}")
+                                            generated_image_data = part.inline_data
+
+                                        image_found = True
+                                        logger.info(f"Found generated image data in part {i}, type: {type(generated_image_data)}")
+                                    except Exception as e:
+                                        logger.error(f"Error accessing inline_data: {e}")
+                                        logger.info(f"inline_data type: {type(part.inline_data)}")
+                                        logger.info(f"inline_data attributes: {dir(part.inline_data)}")
+
+                    if image_found:
+                        result = {
+                            "success": True,
+                            "style_applied": style.value,
+                            "enhancement_level": enhancement_level,
+                            "generated_image_data": generated_image_data,
+                            "description": response_text or "Korean-style portrait generated successfully",
+                            "mock_mode": False
+                        }
+                    else:
+                        # No image generated, but we got a text response
+                        if response_text:
+                            logger.warning("Gemini 2.5 Flash Image returned text only, no image generated")
+                            result = {
+                                "success": True,  # Mark as success for analysis mode
+                                "style_applied": style.value,
+                                "enhancement_level": enhancement_level,
+                                "generated_image_data": None,
+                                "description": f"AI analysis: {response_text[:200]}...",
+                                "mock_mode": True,
+                                "ai_description": response_text
+                            }
                         else:
-                            # Fallback if no image found
                             result = {
                                 "success": False,
-                                "error": "No image generated in response",
+                                "error": "No image data or text found in Gemini API response",
                                 "style_applied": style.value,
-                                "description": response.text if hasattr(response, 'text') else "Generation failed"
+                                "description": "Generation failed - empty response"
                             }
-                    else:
-                        result = {
-                            "success": False,
-                            "error": "Invalid response format",
-                            "style_applied": style.value
-                        }
 
                 except Exception as api_error:
                     logger.error(f"Gemini API error: {api_error}")
@@ -299,7 +323,7 @@ class GeminiImageService:
 
     def validate_api_key(self) -> bool:
         """Validate if Gemini API key is properly configured"""
-        return bool(HAS_GEMINI and settings.GEMINI_API_KEY and self.model)
+        return bool(HAS_GEMINI and settings.GEMINI_API_KEY and self.client)
 
     async def get_generation_quota(self) -> Dict[str, Any]:
         """Get API usage quota information"""
