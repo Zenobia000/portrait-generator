@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Clock, CheckCircle, XCircle, Download, Eye, RefreshCw } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -40,15 +40,18 @@ const GenerationProgress: React.FC<GenerationProgressProps> = ({
   const [loading, setLoading] = useState(true);
   const [showResult, setShowResult] = useState(false);
   const [hasShownCompletionToast, setHasShownCompletionToast] = useState(false);
+  const hasShownCompletionToastRef = useRef(false);
 
   useEffect(() => {
     if (!taskId) return;
 
     // 重置狀態當 taskId 改變時（新的生成任務）
+    console.log('🔄 Task ID changed, resetting states. New taskId:', taskId);
     setResult(null);
     setLoading(true);
     setShowResult(false);
     setHasShownCompletionToast(false);
+    hasShownCompletionToastRef.current = false;
 
     const pollStatus = async () => {
       try {
@@ -58,10 +61,15 @@ const GenerationProgress: React.FC<GenerationProgressProps> = ({
         if (response.status === 'completed') {
           setLoading(false);
           onComplete?.(response);
-          // 只在首次完成時顯示 toast
-          if (!hasShownCompletionToast) {
+          // 只在首次完成時顯示 toast，使用 ref 確保狀態持續性
+          console.log('🐛 Generation completed, hasShownCompletionToast (state):', hasShownCompletionToast, 'hasShownCompletionToast (ref):', hasShownCompletionToastRef.current, 'taskId:', taskId);
+          if (!hasShownCompletionToastRef.current) {
+            console.log('🎉 Showing completion toast for task:', taskId);
             toast.success('🎉 形象照生成完成！');
             setHasShownCompletionToast(true);
+            hasShownCompletionToastRef.current = true;
+          } else {
+            console.log('⏭️ Skipping toast - already shown for task:', taskId);
           }
         } else if (response.status === 'failed') {
           setLoading(false);
@@ -81,7 +89,7 @@ const GenerationProgress: React.FC<GenerationProgressProps> = ({
     const interval = setInterval(pollStatus, 2000);
 
     return () => clearInterval(interval);
-  }, [taskId, onComplete, hasShownCompletionToast]);
+  }, [taskId]); // 移除 hasShownCompletionToast 從依賴陣列，避免重複執行
 
   const handleCancel = async () => {
     try {
