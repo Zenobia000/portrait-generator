@@ -130,7 +130,7 @@ async def process_generation(task_id: str, request: GenerationRequest):
         )
 
         result_id = str(uuid.uuid4())
-        output_path = Path(settings.OUTPUT_DIR) / f"{result_id}.jpg"
+        output_path = Path(settings.OUTPUT_PATH) / f"{result_id}.jpg"
 
         if generation_result["success"]:
             if generation_result.get("generated_image_data"):
@@ -167,10 +167,14 @@ async def process_generation(task_id: str, request: GenerationRequest):
         generation_tasks[task_id]["status"] = GenerationStatus.COMPLETED
         generation_tasks[task_id]["progress"] = 100
         generation_tasks[task_id]["stage"] = "completed"
+        # Generate full URL for frontend
+        base_url = "http://localhost:8001"  # TODO: Get from settings
+        result_url = f"{base_url}/api/v1/images/results/{result_id}"
+
         generation_tasks[task_id]["result"] = {
             "image_id": result_id,
-            "url": f"/api/v1/images/results/{result_id}",
-            "download_url": f"/api/v1/images/results/{result_id}" # Simplified for now
+            "url": result_url,
+            "download_url": result_url  # Simplified for now
         }
         generation_tasks[task_id]["completed_at"] = datetime.now()
 

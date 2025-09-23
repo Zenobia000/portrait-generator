@@ -20,6 +20,7 @@ export default function HomePage() {
   const [selectedStyle, setSelectedStyle] = useState<StyleType | null>(null);
   const [taskId, setTaskId] = useState<string | null>(null);
   const [enhancementLevel, setEnhancementLevel] = useState(0.7);
+  const [hasCompleted, setHasCompleted] = useState(false);
 
   const handleImageUploaded = (imageInfo: ImageInfo) => {
     setUploadedImage(imageInfo);
@@ -55,7 +56,10 @@ export default function HomePage() {
   };
 
   const handleGenerationComplete = () => {
-    setCurrentStep('result');
+    if (!hasCompleted) {
+      setCurrentStep('result');
+      setHasCompleted(true);
+    }
   };
 
   const handleRestart = () => {
@@ -64,6 +68,7 @@ export default function HomePage() {
     setSelectedStyle(null);
     setTaskId(null);
     setEnhancementLevel(0.7);
+    setHasCompleted(false);
   };
 
   const getStepTitle = () => {

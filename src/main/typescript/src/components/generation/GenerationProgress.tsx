@@ -51,7 +51,10 @@ const GenerationProgress: React.FC<GenerationProgressProps> = ({
         if (response.status === 'completed') {
           setLoading(false);
           onComplete?.(response);
-          toast.success('🎉 形象照生成完成！');
+          // Only show toast if it's the first time completing
+          if (result?.status !== 'completed') {
+            toast.success('🎉 形象照生成完成！');
+          }
         } else if (response.status === 'failed') {
           setLoading(false);
           toast.error('生成失敗：' + (response.error_message || '未知錯誤'));
@@ -251,26 +254,41 @@ const GenerationProgress: React.FC<GenerationProgressProps> = ({
                   icon={Download}
                   onClick={async () => {
                     try {
+                      // Use fetch with credentials for CORS
                       const response = await fetch(result.result_url!, {
                         method: 'GET',
+                        mode: 'cors',
+                        credentials: 'same-origin',
                       });
 
-                      if (!response.ok) throw new Error('下載失敗');
+                      if (!response.ok) {
+                        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                      }
 
                       const blob = await response.blob();
+
+                      // Check if blob has content
+                      if (blob.size === 0) {
+                        throw new Error('下載的檔案為空');
+                      }
+
                       const url = window.URL.createObjectURL(blob);
                       const link = document.createElement('a');
                       link.href = url;
                       link.download = `korean-portrait-${taskId}.jpg`;
                       document.body.appendChild(link);
                       link.click();
-                      link.remove();
-                      window.URL.revokeObjectURL(url);
+
+                      // Cleanup
+                      setTimeout(() => {
+                        document.body.removeChild(link);
+                        window.URL.revokeObjectURL(url);
+                      }, 100);
 
                       toast.success('圖片下載成功！');
                     } catch (error) {
                       console.error('Download error:', error);
-                      toast.error('下載失敗，請重試');
+                      toast.error(`下載失敗：${error instanceof Error ? error.message : '未知錯誤'}`);
                     }
                   }}
                 >

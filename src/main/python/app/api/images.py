@@ -284,4 +284,14 @@ async def get_result_image(image_id: str):
         else:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Result image not found")
 
-    return FileResponse(str(file_path))
+    # Add CORS headers for download support
+    return FileResponse(
+        str(file_path),
+        media_type="image/jpeg",
+        headers={
+            "Access-Control-Allow-Origin": "*",
+            "Access-Control-Allow-Methods": "GET",
+            "Access-Control-Allow-Headers": "*",
+            "Cache-Control": "public, max-age=3600"
+        }
+    )
