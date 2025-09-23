@@ -29,7 +29,7 @@ const scenarios: ScenarioOption[] = [
     description: '1吋, 2吋標準規格',
     icon: <CreditCard size={32} />,
     style: 'professional',
-    bgGradient: 'from-blue-500 to-blue-600',
+    bgGradient: 'from-korean-blue-500 to-korean-blue-600',
     targetSize: '1吋/2吋',
     usage: ['護照', '身分證', '履歷']
   },
@@ -39,7 +39,7 @@ const scenarios: ScenarioOption[] = [
     description: '正方形裁切',
     icon: <Instagram size={32} />,
     style: 'korean',
-    bgGradient: 'from-pink-500 to-purple-600',
+    bgGradient: 'from-korean-pink-500 to-korean-purple-600',
     targetSize: '1080×1080',
     usage: ['Instagram', '社交媒體']
   },
@@ -49,7 +49,7 @@ const scenarios: ScenarioOption[] = [
     description: '專業風格',
     icon: <Briefcase size={32} />,
     style: 'professional',
-    bgGradient: 'from-blue-600 to-cyan-600',
+    bgGradient: 'from-korean-blue-600 to-korean-blue-700',
     targetSize: '400×400',
     usage: ['LinkedIn', '求職']
   },
@@ -59,7 +59,7 @@ const scenarios: ScenarioOption[] = [
     description: '圓形裁切',
     icon: <Facebook size={32} />,
     style: 'casual',
-    bgGradient: 'from-blue-500 to-blue-700',
+    bgGradient: 'from-korean-blue-500 to-korean-blue-700',
     targetSize: '180×180',
     usage: ['Facebook', '個人檔案']
   },
@@ -69,7 +69,7 @@ const scenarios: ScenarioOption[] = [
     description: '個性化設計',
     icon: <Palette size={32} />,
     style: 'creative',
-    bgGradient: 'from-purple-500 to-pink-500',
+    bgGradient: 'from-korean-purple-500 to-korean-pink-500',
     targetSize: '自訂尺寸',
     usage: ['作品集', '藝術展示']
   },
@@ -162,7 +162,7 @@ export default function QuickScenarios({ onScenarioSelect }: QuickScenariosProps
                     <div className="font-medium text-gray-800">適用於：</div>
                     {scenario.usage.map((use, idx) => (
                       <div key={idx} className="flex items-center gap-1">
-                        <div className="w-1 h-1 bg-korean-pink-400 rounded-full" />
+                        <div className="w-1 h-1 bg-korean-pink-500 rounded-full" />
                         <span>{use}</span>
                       </div>
                     ))}
@@ -182,7 +182,7 @@ export default function QuickScenarios({ onScenarioSelect }: QuickScenariosProps
         className="text-center mt-8"
       >
         <div className="inline-flex items-center gap-2 bg-white/10 backdrop-blur-sm rounded-full px-4 py-2 text-sm text-korean-purple-700">
-          <div className="w-2 h-2 bg-korean-pink-400 rounded-full animate-pulse" />
+          <div className="w-2 h-2 bg-korean-pink-500 rounded-full animate-pulse" />
           <span>點擊場景卡片即可快速開始，或手動上傳照片自訂設定</span>
         </div>
       </motion.div>

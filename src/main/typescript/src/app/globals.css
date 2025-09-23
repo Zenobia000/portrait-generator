@@ -4,12 +4,12 @@
 
 @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700&display=swap');
 
-/* 韓國拍貼機風格全域樣式 */
+/* 韓國拍貼機風格全域樣式 - 柔和版本 */
 :root {
-  --korean-pink-gradient: linear-gradient(135deg, #fdf2f8 0%, #fce7f3 50%, #fbcfe8 100%);
-  --korean-blue-gradient: linear-gradient(135deg, #eff6ff 0%, #dbeafe 50%, #bfdbfe 100%);
-  --korean-purple-gradient: linear-gradient(135deg, #faf5ff 0%, #f3e8ff 50%, #e9d5ff 100%);
-  --rainbow-gradient: linear-gradient(45deg, #ff6b6b, #ffa726, #42a5f5, #ab47bc, #66bb6a);
+  --korean-pink-gradient: linear-gradient(135deg, #fdf2f8 0%, #f9d2e8 50%, #f4b5d3 100%);
+  --korean-blue-gradient: linear-gradient(135deg, #f0f7ff 0%, #c7e0ff 50%, #a6ccff 100%);
+  --korean-purple-gradient: linear-gradient(135deg, #f7f3ff 0%, #ddd0ff 50%, #c5b0ff 100%);
+  --rainbow-gradient: linear-gradient(45deg, #e991ba, #80b3ff, #8b5fff, #a6ccff, #c5b0ff);
 }
 
 * {
@@ -28,8 +28,8 @@ body {
 }
 
 body {
-  color: rgb(var(--foreground-rgb));
-  background: linear-gradient(-45deg, #ee7752, #e73c7e, #23a6d5, #23d5ab);
+  color: #3f3f46;
+  background: linear-gradient(-45deg, #f9d2e8, #c7e0ff, #ddd0ff, #f0f7ff);
   background-size: 400% 400%;
   animation: gradient 15s ease infinite;
 }
@@ -51,25 +51,25 @@ a {
   text-decoration: none;
 }
 
-/* 韓國風格按鈕 */
+/* 韓國風格按鈕 - 柔和版本 */
 .korean-button {
   @apply px-6 py-3 rounded-full font-medium transition-all duration-300 shadow-lg hover:shadow-xl transform hover:scale-105;
-  background: linear-gradient(135deg, #f472b6, #ec4899);
+  background: linear-gradient(135deg, #e991ba, #d97aa0);
   color: white;
 }
 
 .korean-button:hover {
-  background: linear-gradient(135deg, #ec4899, #db2777);
+  background: linear-gradient(135deg, #d97aa0, #c2687a);
 }
 
 .korean-button-secondary {
   @apply px-6 py-3 rounded-full font-medium transition-all duration-300 shadow-lg hover:shadow-xl transform hover:scale-105;
-  background: linear-gradient(135deg, #60a5fa, #3b82f6);
+  background: linear-gradient(135deg, #80b3ff, #5a95ff);
   color: white;
 }
 
 .korean-button-secondary:hover {
-  background: linear-gradient(135deg, #3b82f6, #2563eb);
+  background: linear-gradient(135deg, #5a95ff, #4f7ae8);
 }
 
 /* 拍貼機風格卡片 */
@@ -175,14 +175,14 @@ a {
   }
 }
 
-/* 韓式字體樣式 */
+/* 韓式字體樣式 - 柔和版本 */
 .korean-title {
-  @apply text-4xl font-bold bg-gradient-to-r from-korean-pink-500 to-korean-purple-600 bg-clip-text text-transparent;
+  @apply text-4xl font-bold bg-gradient-to-r from-korean-pink-600 to-korean-purple-700 bg-clip-text text-transparent;
   font-family: 'Noto Sans KR', sans-serif;
 }
 
 .korean-subtitle {
-  @apply text-lg font-medium text-gray-600;
+  @apply text-lg font-medium text-korean-gray-600;
   font-family: 'Noto Sans KR', sans-serif;
 }
 
