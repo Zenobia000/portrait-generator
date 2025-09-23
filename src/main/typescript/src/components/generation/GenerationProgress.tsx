@@ -39,9 +39,16 @@ const GenerationProgress: React.FC<GenerationProgressProps> = ({
   const [result, setResult] = useState<GenerationResult | null>(null);
   const [loading, setLoading] = useState(true);
   const [showResult, setShowResult] = useState(false);
+  const [hasShownCompletionToast, setHasShownCompletionToast] = useState(false);
 
   useEffect(() => {
     if (!taskId) return;
+
+    // 重置狀態當 taskId 改變時（新的生成任務）
+    setResult(null);
+    setLoading(true);
+    setShowResult(false);
+    setHasShownCompletionToast(false);
 
     const pollStatus = async () => {
       try {
@@ -51,9 +58,10 @@ const GenerationProgress: React.FC<GenerationProgressProps> = ({
         if (response.status === 'completed') {
           setLoading(false);
           onComplete?.(response);
-          // Only show toast if it's the first time completing
-          if (result?.status !== 'completed') {
+          // 只在首次完成時顯示 toast
+          if (!hasShownCompletionToast) {
             toast.success('🎉 形象照生成完成！');
+            setHasShownCompletionToast(true);
           }
         } else if (response.status === 'failed') {
           setLoading(false);
@@ -73,7 +81,7 @@ const GenerationProgress: React.FC<GenerationProgressProps> = ({
     const interval = setInterval(pollStatus, 2000);
 
     return () => clearInterval(interval);
-  }, [taskId, onComplete]);
+  }, [taskId, onComplete, hasShownCompletionToast]);
 
   const handleCancel = async () => {
     try {
