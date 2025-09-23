@@ -13,7 +13,7 @@ import QuickScenarios from '@/components/landing/QuickScenarios';
 import DualPreview from '@/components/preview/DualPreview';
 import PhotoPreview from '@/components/preview/PhotoPreview';
 import ApiService from '@/services/api';
-import type { ImageInfo, StyleType, GenerationRequest } from '@/types/api';
+import type { ImageInfo, StyleType, GenerationRequest, GenerationResult } from '@/types/api';
 
 type Step = 'upload' | 'preview' | 'style' | 'generation' | 'result';
 
@@ -63,12 +63,12 @@ export default function HomePage() {
     }
   };
 
-  const handleGenerationComplete = (imageUrl?: string) => {
+  const handleGenerationComplete = (result: GenerationResult) => {
     if (!hasCompleted) {
       setCurrentStep('result');
       setHasCompleted(true);
-      if (imageUrl) {
-        setGeneratedImageUrl(imageUrl);
+      if (result?.result_url) {
+        setGeneratedImageUrl(result.result_url);
       }
     }
   };
