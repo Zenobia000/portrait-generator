@@ -65,22 +65,42 @@ interface DualPreviewProps {
   generatedImage?: string;
   isGenerating?: boolean;
   taskId?: string;
+  resultImageId?: string; // 新增：用於下載的實際圖片 ID
 }
 
 export default function DualPreview({
   originalImage,
   generatedImage,
   isGenerating = false,
-  taskId
+  taskId,
+  resultImageId
 }: DualPreviewProps) {
   const [selectedPreview, setSelectedPreview] = React.useState<string>('id-photo');
   const selectedMode = previewModes.find(mode => mode.id === selectedPreview) || previewModes[0];
 
   const handleDownload = (format: string) => {
-    if (generatedImage && taskId) {
+    // 優先使用 resultImageId，回退到從 generatedImage URL 提取 ID，最後回退到 taskId
+    let imageId = resultImageId;
+
+    if (!imageId && generatedImage) {
+      // 從 generatedImage URL 提取 image ID，例如：
+      // "http://localhost:8000/api/v1/images/results/e373fb9c-90f2-4f28-b03e-5b3505c93546"
+      const match = generatedImage.match(/\/images\/results\/([^?]+)/);
+      if (match) {
+        imageId = match[1];
+      }
+    }
+
+    if (!imageId) {
+      imageId = taskId; // 最後回退
+    }
+
+    if (generatedImage && imageId) {
       try {
-        // 使用 ApiService 獲取正確的下載 URL
-        const downloadUrl = `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8002/api/v1'}/images/results/${taskId}?format=${format}`;
+        // 使用正確的 image ID 構造下載 URL
+        const downloadUrl = `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api/v1'}/images/results/${imageId}?format=${format}`;
+        console.log('📁 下載 URL:', downloadUrl); // 調試日誌
+
         const link = document.createElement('a');
         link.href = downloadUrl;
         link.download = `portrait_${format}_${Date.now()}.${format === 'png' ? 'png' : 'jpg'}`;
@@ -91,7 +111,7 @@ export default function DualPreview({
       } catch (error) {
         console.error('Download failed:', error);
         // 如果下載失敗，嘗試在新窗口打開
-        const downloadUrl = `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8002/api/v1'}/images/results/${taskId}?format=${format}`;
+        const downloadUrl = `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api/v1'}/images/results/${imageId}?format=${format}`;
         window.open(downloadUrl, '_blank');
       }
     }

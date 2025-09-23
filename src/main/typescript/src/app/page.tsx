@@ -25,6 +25,7 @@ export default function HomePage() {
   const [enhancementLevel, setEnhancementLevel] = useState(0.7);
   const [hasCompleted, setHasCompleted] = useState(false);
   const [generatedImageUrl, setGeneratedImageUrl] = useState<string | null>(null);
+  const [resultImageId, setResultImageId] = useState<string | null>(null);
   const [quickScenarioSelected, setQuickScenarioSelected] = useState(false);
   const [customSize, setCustomSize] = useState({ width: 800, height: 600 });
   const [showCustomSizeModal, setShowCustomSizeModal] = useState(false);
@@ -69,6 +70,13 @@ export default function HomePage() {
       setHasCompleted(true);
       if (result?.result_url) {
         setGeneratedImageUrl(result.result_url);
+
+        // 從 result_url 提取實際的圖片 ID
+        const match = result.result_url.match(/\/images\/results\/([^?]+)/);
+        if (match) {
+          setResultImageId(match[1]);
+          console.log('🎯 提取的 result image ID:', match[1]);
+        }
       }
     }
   };
@@ -425,6 +433,7 @@ export default function HomePage() {
                   generatedImage={generatedImageUrl || (taskId ? ApiService.getResultImageUrl(taskId) : undefined)}
                   isGenerating={false}
                   taskId={taskId}
+                  resultImageId={resultImageId}
                 />
               </motion.div>
             )}
