@@ -422,7 +422,7 @@ export default function HomePage() {
               >
                 <DualPreview
                   originalImage={uploadedImage ? ApiService.getImageUrl(uploadedImage.id) : undefined}
-                  generatedImage={generatedImageUrl || (taskId ? `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8002/api/v1'}/images/results/${taskId}` : undefined)}
+                  generatedImage={generatedImageUrl || (taskId ? ApiService.getResultImageUrl(taskId) : undefined)}
                   isGenerating={false}
                   taskId={taskId}
                 />

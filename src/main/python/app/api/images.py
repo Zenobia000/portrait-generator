@@ -269,26 +269,83 @@ async def validate_image(image_id: str) -> Dict[str, Any]:
     }
 
 @router.get("/results/{image_id}", tags=["Images"])
-async def get_result_image(image_id: str):
+async def get_result_image(
+    image_id: str,
+    format: Optional[str] = None
+):
     """
-    Retrieve a generated result image
+    Retrieve a generated result image with optional format specification
+
+    Args:
+        image_id: The image identifier
+        format: Optional format (jpg, png, zip, instagram, linkedin, facebook, etc.)
     """
-    # Note: In a real app, you might have different extensions
+
+    # Handle different format requests
+    if format == "zip":
+        # Return ZIP file with all formats
+        zip_path = Path(settings.OUTPUT_PATH) / f"portraits_{image_id}.zip"
+        if zip_path.exists():
+            return FileResponse(
+                str(zip_path),
+                media_type="application/zip",
+                filename=f"portraits_{image_id}.zip",
+                headers={
+                    "Access-Control-Allow-Origin": "*",
+                    "Access-Control-Allow-Methods": "GET",
+                    "Access-Control-Allow-Headers": "*",
+                    "Cache-Control": "public, max-age=3600"
+                }
+            )
+
+    elif format in ["instagram", "linkedin", "facebook", "id-photo"]:
+        # Look for platform-specific formatted images
+        platform_file = None
+        for ext in ["jpg", "jpeg", "png"]:
+            potential_path = Path(settings.OUTPUT_PATH) / f"{image_id}_{format}.{ext}"
+            if potential_path.exists():
+                platform_file = potential_path
+                break
+
+        if platform_file:
+            media_type = "image/png" if platform_file.suffix == ".png" else "image/jpeg"
+            return FileResponse(
+                str(platform_file),
+                media_type=media_type,
+                filename=f"{image_id}_{format}{platform_file.suffix}",
+                headers={
+                    "Access-Control-Allow-Origin": "*",
+                    "Access-Control-Allow-Methods": "GET",
+                    "Access-Control-Allow-Headers": "*",
+                    "Cache-Control": "public, max-age=3600"
+                }
+            )
+
+    # Default: look for original generated image
     file_path = Path(settings.OUTPUT_PATH) / f"{image_id}.jpg"
     logger.debug(f"Serving result image from path: {file_path}")
 
     if not file_path.is_file():
-        # Fallback for other extensions if needed, e.g., png
-        file_path_png = Path(settings.OUTPUT_PATH) / f"{image_id}.png"
-        if file_path_png.is_file():
-            file_path = file_path_png
+        # Fallback for other extensions
+        for ext in ["png", "jpeg", "webp"]:
+            file_path_alt = Path(settings.OUTPUT_PATH) / f"{image_id}.{ext}"
+            if file_path_alt.is_file():
+                file_path = file_path_alt
+                break
         else:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Result image not found")
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=f"Result image not found for {image_id}"
+            )
+
+    # Determine media type
+    media_type = "image/png" if file_path.suffix == ".png" else "image/jpeg"
 
     # Add CORS headers for download support
     return FileResponse(
         str(file_path),
-        media_type="image/jpeg",
+        media_type=media_type,
+        filename=f"{image_id}_{format or 'original'}{file_path.suffix}",
         headers={
             "Access-Control-Allow-Origin": "*",
             "Access-Control-Allow-Methods": "GET",

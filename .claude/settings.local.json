@@ -39,7 +39,11 @@
       "Bash(lsof:*)",
       "Bash(xargs kill:*)",
       "Bash(netstat:*)",
-      "Bash(kill:*)"
+      "Bash(kill:*)",
+      "mcp__playwright__browser_navigate",
+      "mcp__playwright__browser_install",
+      "Bash(npm install:*)",
+      "Bash(npx playwright:*)"
     ],
     "deny": [],
     "ask": []

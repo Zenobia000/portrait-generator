@@ -80,14 +80,22 @@ export default function DualPreview({
 
   const handleDownload = (format: string) => {
     if (generatedImage && taskId) {
-      // 下載指定格式的圖片
-      const downloadUrl = `/api/v1/images/results/${taskId}?format=${format}`;
-      const link = document.createElement('a');
-      link.href = downloadUrl;
-      link.download = `portrait_${format}_${Date.now()}.jpg`;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
+      try {
+        // 使用 ApiService 獲取正確的下載 URL
+        const downloadUrl = `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8002/api/v1'}/images/results/${taskId}?format=${format}`;
+        const link = document.createElement('a');
+        link.href = downloadUrl;
+        link.download = `portrait_${format}_${Date.now()}.${format === 'png' ? 'png' : 'jpg'}`;
+        link.target = '_blank'; // 在新窗口打開以防止 CORS 問題
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+      } catch (error) {
+        console.error('Download failed:', error);
+        // 如果下載失敗，嘗試在新窗口打開
+        const downloadUrl = `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8002/api/v1'}/images/results/${taskId}?format=${format}`;
+        window.open(downloadUrl, '_blank');
+      }
     }
   };
 
@@ -139,7 +147,20 @@ export default function DualPreview({
                   className="w-full h-full object-cover rounded-xl"
                   onError={(e) => {
                     console.error('原始圖片載入失敗:', originalImage);
-                    e.currentTarget.src = '/placeholder-image.jpg';
+                    const target = e.currentTarget;
+                    target.style.display = 'none';
+                    target.parentElement?.classList.add('bg-red-50', 'border-2', 'border-red-200');
+                    if (target.parentElement) {
+                      target.parentElement.innerHTML = `
+                        <div class="text-red-500 text-center p-8">
+                          <svg class="mx-auto mb-2 w-12 h-12" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M12 2L13.09 8.26L22 9L17 14L18.18 22L12 19L5.82 22L7 14L2 9L10.91 8.26L12 2Z"/>
+                          </svg>
+                          <p class="text-sm font-medium">圖片載入失敗</p>
+                          <p class="text-xs text-red-400 mt-1">請重新上傳照片</p>
+                        </div>
+                      `;
+                    }
                   }}
                 />
               ) : (
@@ -182,7 +203,19 @@ export default function DualPreview({
                   onError={(e) => {
                     console.error('生成圖片載入失敗:', generatedImage);
                     const target = e.currentTarget;
-                    target.src = '/placeholder-generated.jpg';
+                    target.style.display = 'none';
+                    target.parentElement?.classList.add('bg-yellow-50', 'border-2', 'border-yellow-200');
+                    if (target.parentElement) {
+                      target.parentElement.innerHTML = `
+                        <div class="text-yellow-600 text-center p-8">
+                          <svg class="mx-auto mb-2 w-12 h-12" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M12 2L13.09 8.26L22 9L17 14L18.18 22L12 19L5.82 22L7 14L2 9L10.91 8.26L12 2Z"/>
+                          </svg>
+                          <p class="text-sm font-medium">生成圖片載入失敗</p>
+                          <p class="text-xs text-yellow-500 mt-1">請稍後重試或重新生成</p>
+                        </div>
+                      `;
+                    }
                   }}
                 />
               ) : (
@@ -240,6 +273,9 @@ export default function DualPreview({
                     className="w-full h-full object-cover"
                     onError={(e) => {
                       console.error('Facebook 預覽圖片載入失敗:', generatedImage);
+                      const target = e.currentTarget;
+                      target.style.opacity = '0.5';
+                      target.style.filter = 'grayscale(100%)';
                     }}
                   />
                 </div>
@@ -259,6 +295,9 @@ export default function DualPreview({
                     className="w-full h-full object-cover"
                     onError={(e) => {
                       console.error('Instagram 預覽圖片載入失敗:', generatedImage);
+                      const target = e.currentTarget;
+                      target.style.opacity = '0.5';
+                      target.style.filter = 'grayscale(100%)';
                     }}
                   />
                 </div>
@@ -278,6 +317,9 @@ export default function DualPreview({
                     className="w-full h-full object-cover"
                     onError={(e) => {
                       console.error('LinkedIn 預覽圖片載入失敗:', generatedImage);
+                      const target = e.currentTarget;
+                      target.style.opacity = '0.5';
+                      target.style.filter = 'grayscale(100%)';
                     }}
                   />
                 </div>
@@ -297,6 +339,9 @@ export default function DualPreview({
                     className="w-full h-full object-cover"
                     onError={(e) => {
                       console.error('證件照預覽圖片載入失敗:', generatedImage);
+                      const target = e.currentTarget;
+                      target.style.opacity = '0.5';
+                      target.style.filter = 'grayscale(100%)';
                     }}
                   />
                 </div>

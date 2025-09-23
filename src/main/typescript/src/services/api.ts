@@ -61,6 +61,12 @@ export class ApiService {
     return `${API_BASE_URL}/images/${imageId}?version=${version}`;
   }
 
+  // Get result image with format support
+  static getResultImageUrl(taskId: string, format?: string): string {
+    const baseUrl = `${API_BASE_URL}/images/results/${taskId}`;
+    return format ? `${baseUrl}?format=${format}` : baseUrl;
+  }
+
   // Generate portrait
   static async generatePortrait(request: GenerationRequest): Promise<GenerationResponse> {
     const response = await apiClient.post<GenerationResponse>('/generation/generate', request);
