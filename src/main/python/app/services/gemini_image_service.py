@@ -42,74 +42,182 @@ class GeminiImageService:
             else:
                 logger.warning("Gemini API key not configured - running in mock mode")
 
-        # Load Korean-style prompts for each style
-        self.style_prompts = self._load_korean_style_prompts()
+        # Load professional style prompts for each style
+        self.style_prompts = self._load_professional_style_prompts()
 
-    def _load_korean_style_prompts(self) -> Dict[str, str]:
-        """Load detailed Korean-style prompts for each portrait style"""
+    def _load_professional_style_prompts(self) -> Dict[str, str]:
+        """Load professional image generation prompts using industry-standard terminology"""
         return {
             StyleType.PROFESSIONAL: """
-            Transform this portrait into a professional Korean business style:
-            - Clean, sophisticated look with subtle Korean beauty standards
-            - Soft, natural lighting that enhances facial features
-            - Professional attire with modern Korean fashion sensibility
-            - Smooth, glass-like skin texture popular in Korean beauty
-            - Confident but approachable expression
-            - Neutral gradient background (white to light gray)
-            - High-quality, studio-like finish
-            - Maintain the person's unique facial features while enhancing overall appearance
-            - Korean professional photography style with attention to detail
+            GENERATE a professional portrait with these technical specifications:
+
+            LIGHTING SETUP:
+            - Key light: Soft butterfly lighting with 2:1 ratio
+            - Fill light: Subtle shadow detail preservation
+            - Color temperature: 5600K (daylight balanced)
+            - Light quality: Soft diffused lighting to minimize harsh shadows
+
+            COMPOSITION & FRAMING:
+            - Portrait orientation, head and shoulders composition
+            - Rule of thirds eye placement
+            - Professional headshot crop (upper torso visible)
+            - Clean, minimal background with subtle gradient
+
+            IMAGE QUALITY PARAMETERS:
+            - Resolution: High definition (minimum 1024x1024)
+            - Dynamic range: Full tonal range from shadows to highlights
+            - Color depth: Professional color gamut
+            - Sharpness: Crisp detail in eyes and facial features
+            - Noise level: Minimal, clean image quality
+
+            PROFESSIONAL STYLING:
+            - Business appropriate attire
+            - Confident, approachable expression
+            - Professional grooming and appearance
+            - Neutral, timeless aesthetic
             """,
 
             StyleType.KOREAN: """
-            Create a Korean photo booth (purikura) style portrait:
-            - Signature Korean beauty aesthetics with porcelain-like skin
-            - Soft, dreamy lighting with a subtle glow effect
-            - Pastel color palette (soft pinks, lavenders, sky blues)
-            - Gentle facial feature enhancement maintaining natural proportions
-            - Sweet, gentle expression with slight smile
-            - Soft focus effect around the edges while keeping face sharp
-            - Korean idol-inspired styling and makeup look
-            - Gradient background in Korean photo booth style (pink to purple or blue)
-            - Add subtle sparkle or bokeh effects for magical feel
-            - Kawaii/cute aesthetic popular in Korean culture
+            GENERATE a portrait with Korean beauty photography aesthetics:
+
+            LIGHTING CHARACTERISTICS:
+            - Soft, even illumination with gentle fill
+            - High key lighting setup for luminous skin tones
+            - Color temperature: Slightly warm (5000K-5400K)
+            - Minimal contrast for glass-like skin texture
+
+            AESTHETIC PARAMETERS:
+            - Skin texture: Smooth, porcelain-like finish
+            - Color palette: Soft pastels (rose, lavender, pearl tones)
+            - Post-processing style: Clean, ethereal look
+            - Background: Soft gradient or bokeh effect
+
+            TECHNICAL SPECIFICATIONS:
+            - Portrait retouching: Subtle enhancement maintaining natural features
+            - Color grading: Pastel color harmony
+            - Softness level: Gentle glow effect without over-blur
+            - Composition: Center-weighted with breathing room
             """,
 
             StyleType.CREATIVE: """
-            Generate a creative artistic Korean-inspired portrait:
-            - Modern Korean art influence with unique color combinations
-            - Artistic lighting with creative shadows and highlights
-            - Vibrant but harmonious color scheme
-            - Stylized approach while maintaining photorealistic quality
-            - Contemporary Korean fashion and beauty trends
-            - Interesting background with artistic elements or patterns
-            - Creative composition with artistic flair
-            - Express personality through unique styling choices
-            - Professional artistic photography quality
-            - Balance between creativity and portrait authenticity
+            GENERATE an artistic portrait with creative photography techniques:
+
+            CREATIVE LIGHTING:
+            - Mixed lighting sources for dynamic shadows
+            - Creative color temperature combinations
+            - Dramatic light-to-shadow ratios for mood
+            - Artistic use of practical lights or colored gels
+
+            ARTISTIC PARAMETERS:
+            - Creative composition beyond traditional rules
+            - Unique perspective or angle
+            - Artistic color grading with mood-specific palette
+            - Background integration with artistic elements
+
+            POST-PROCESSING STYLE:
+            - Contemporary digital art influences
+            - Selective color enhancement
+            - Creative depth of field effects
+            - Professional artistic finish
             """,
 
             StyleType.CASUAL: """
-            Create a casual Korean lifestyle portrait:
-            - Natural, relaxed Korean beauty style
-            - Soft, natural lighting as if taken outdoors or in cozy indoor setting
-            - Comfortable, casual Korean fashion
-            - Authentic, genuine smile and relaxed expression
+            GENERATE a natural lifestyle portrait:
+
+            NATURAL LIGHTING:
+            - Soft, natural light sources (window light, outdoor shade)
+            - Warm color temperature (3200K-4800K)
+            - Even, flattering illumination
+            - Minimal artificial lighting artifacts
+
+            LIFESTYLE AESTHETIC:
+            - Relaxed, authentic expression
             - Natural skin texture with healthy glow
-            - Lifestyle setting background (cafe, park, modern room)
-            - Warm, friendly atmosphere
-            - Perfect for social media and personal branding
-            - Korean casual photography aesthetic
-            - Approachable and down-to-earth feeling
+            - Casual, contemporary styling
+            - Environmental context (indoor/outdoor lifestyle setting)
+
+            IMAGE PROCESSING:
+            - Minimal retouching for natural look
+            - Warm, inviting color grading
+            - Authentic color reproduction
+            - Comfortable, approachable mood
             """
         }
+
+    def _generate_adjustment_prompt(self, adjustments: Dict[str, Any]) -> str:
+        """Generate professional adjustment prompt from UI parameters"""
+        prompt_parts = []
+
+        # 光線調整轉換為專業術語
+        if adjustments.get('exposure', 0) != 0:
+            exposure = adjustments['exposure']
+            if exposure > 0:
+                prompt_parts.append(f"Increase exposure compensation by +{exposure/20:.1f} stops")
+            else:
+                prompt_parts.append(f"Decrease exposure compensation by {abs(exposure)/20:.1f} stops")
+
+        if adjustments.get('highlights', 0) != 0:
+            highlights = adjustments['highlights']
+            if highlights > 0:
+                prompt_parts.append(f"Enhance highlight detail preservation by {highlights}%")
+            else:
+                prompt_parts.append(f"Increase highlight recovery by {abs(highlights)}%")
+
+        if adjustments.get('shadows', 0) != 0:
+            shadows = adjustments['shadows']
+            if shadows > 0:
+                prompt_parts.append(f"Lift shadow detail by {shadows}%")
+            else:
+                prompt_parts.append(f"Deepen shadow contrast by {abs(shadows)}%")
+
+        if adjustments.get('contrast', 0) != 0:
+            contrast = adjustments['contrast']
+            if contrast > 0:
+                prompt_parts.append(f"Increase dynamic range contrast by {contrast}%")
+            else:
+                prompt_parts.append(f"Reduce tonal contrast by {abs(contrast)}%")
+
+        # 色彩調整轉換為色彩科學術語
+        if adjustments.get('saturation', 0) != 0:
+            saturation = adjustments['saturation']
+            if saturation > 0:
+                prompt_parts.append(f"Increase chromatic saturation by {saturation}%")
+            else:
+                prompt_parts.append(f"Reduce color intensity by {abs(saturation)}%")
+
+        if adjustments.get('warmth', 0) != 0:
+            warmth = adjustments['warmth']
+            if warmth > 0:
+                prompt_parts.append(f"Shift color temperature warmer by {warmth*10}K")
+            else:
+                prompt_parts.append(f"Shift color temperature cooler by {abs(warmth)*10}K")
+
+        # 圖像細節調整
+        if adjustments.get('sharpness', 0) != 0:
+            sharpness = adjustments['sharpness']
+            if sharpness > 0:
+                prompt_parts.append(f"Apply edge sharpening enhancement {sharpness}%")
+            else:
+                prompt_parts.append(f"Apply subtle softening {abs(sharpness)}%")
+
+        if adjustments.get('vignette', 0) != 0:
+            vignette = adjustments['vignette']
+            if vignette > 0:
+                prompt_parts.append(f"Add subtle vignette effect {vignette}%")
+            else:
+                prompt_parts.append(f"Remove vignetting artifacts {abs(vignette)}%")
+
+        if prompt_parts:
+            return "PROFESSIONAL ADJUSTMENTS:\n" + "\n".join(f"- {part}" for part in prompt_parts)
+        return ""
 
     async def generate_styled_portrait(
         self,
         image_path: str,
         style: StyleType,
         enhancement_level: float = 0.7,
-        custom_prompt: Optional[str] = None
+        custom_prompt: Optional[str] = None,
+        ai_adjustments: Optional[Dict[str, Any]] = None
     ) -> Dict[str, Any]:
         """
         Generate a styled portrait using Gemini 2.5 Flash Image API
@@ -137,30 +245,45 @@ class GeminiImageService:
             logger.info(f"Generating Korean-style portrait - Style: {style}, Enhancement: {enhancement_level}")
 
             # Get style-specific prompt
-            base_prompt = custom_prompt or self.style_prompts.get(style, self.style_prompts[StyleType.KOREAN])
+            base_prompt = custom_prompt or self.style_prompts.get(style, self.style_prompts[StyleType.PROFESSIONAL])
 
-            # Create detailed prompt for IMAGE GENERATION (not analysis)
+            # Generate adjustment-specific prompt if AI adjustments provided
+            adjustment_prompt = ""
+            if ai_adjustments:
+                adjustment_prompt = self._generate_adjustment_prompt(ai_adjustments)
+
+            # Create detailed prompt for IMAGE GENERATION using professional terminology
             detailed_prompt = f"""
-            GENERATE A NEW IMAGE based on the uploaded portrait with the following style requirements:
+            GENERATE A NEW PORTRAIT IMAGE based on the uploaded photograph with these specifications:
 
+            BASE STYLE REQUIREMENTS:
             {base_prompt}
 
-            Enhancement Instructions:
-            - Enhancement Level: {enhancement_level * 100}%
-            - {"Strong beautification and refinement" if enhancement_level > 0.7 else "Subtle, natural enhancement"}
-            - Maintain the person's core facial features and identity
-            - Apply Korean beauty standards appropriately
-            - Ensure high-quality, professional result
-            - Keep the portrait appropriate and tasteful
+            {adjustment_prompt}
 
-            Technical Requirements for GENERATED IMAGE:
-            - High resolution output (minimum 1024x1024)
-            - Professional photography quality
-            - Proper color balance and lighting
-            - Sharp details where appropriate
-            - Smooth gradients and transitions
+            ENHANCEMENT PARAMETERS:
+            - Enhancement intensity: {enhancement_level * 100}%
+            - Enhancement approach: {"Advanced portrait optimization" if enhancement_level > 0.7 else "Subtle natural enhancement"}
+            - Facial feature preservation: Maintain subject's unique characteristics and identity
+            - Skin texture processing: Professional portrait retouching standards
+            - Quality standards: Commercial photography level output
 
-            IMPORTANT: Please GENERATE a new stylized image, not just describe the image.
+            TECHNICAL IMAGE SPECIFICATIONS:
+            - Output resolution: Minimum 1024x1024 pixels
+            - Image quality: Professional photography standards
+            - Color space: sRGB with proper color management
+            - Bit depth: High quality color reproduction
+            - Compression: Minimal quality loss
+            - Metadata preservation: Professional image standards
+
+            GENERATION REQUIREMENTS:
+            - OUTPUT: Generate a new processed portrait image
+            - PRESERVE: Original subject identity and core facial features
+            - ENHANCE: Professional portrait photography quality
+            - APPLY: Specified style and adjustments accurately
+            - MAINTAIN: Appropriate and professional appearance
+
+            CRITICAL: This is an IMAGE GENERATION request. Please produce a new stylized portrait image, not image analysis or description.
             """
 
             if self.client:
